@@ -1,0 +1,93 @@
+export type HeroPath = 'traveller' | 'warrior' | 'rogue' | 'mage';
+export type AbilityType = 'mo' | 'co' | 'pa' | 'sp' | 'set' | 'unknown';
+
+export interface StatValue {
+  current: number;
+  max: number;
+}
+
+export interface AttributeBlock {
+  speed: number;
+  brawn: number;
+  magic: number;
+  armour: number;
+  health: StatValue;
+}
+
+export interface ItemBonus {
+  id: string;
+  kind: 'rune' | 'glyph' | 'dye' | 'special';
+  name: string;
+  attributeBonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  grantedAbilityIds?: string[];
+}
+
+export interface EquippedItem {
+  id: string;
+  name: string;
+  slot: string;
+  bonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  grantedAbilityIds: string[];
+  socketBonuses?: ItemBonus[];
+  setId?: string;
+  notes?: string;
+}
+
+export interface EquipmentLoadout {
+  slots: Record<string, EquippedItem | null>;
+}
+
+export interface BackpackItem {
+  id: string;
+  name: string;
+  kind: 'consumable' | 'quest' | 'misc';
+  charges?: number;
+  notes?: string;
+}
+
+export interface AbilityDefinition {
+  id: string;
+  name: string;
+  type: AbilityType;
+  sourceType: 'career' | 'item' | 'set' | 'unknown';
+  sourceId?: string;
+  summary?: string;
+  rulesText: string;
+  requirements?: string[];
+  usageLimit?: string;
+  linkedAbilityNames?: string[];
+}
+
+export interface AbilityState {
+  careerAbilityIds: string[];
+  itemAbilityIds: string[];
+  activeSetAbilityIds: string[];
+}
+
+export interface CareerDefinition {
+  id: string;
+  name: string;
+  path: Exclude<HeroPath, 'traveller'>;
+  abilityIds: [string, string];
+}
+
+export interface HistoryEntry {
+  id: string;
+  type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'path' | 'career' | 'ability';
+  message: string;
+  createdAt: string;
+}
+
+export interface HeroSheet {
+  id: string;
+  name: string;
+  path: HeroPath;
+  careerId?: string;
+  attributes: AttributeBlock;
+  gold: number;
+  equipment: EquipmentLoadout;
+  backpack: BackpackItem[];
+  abilities: AbilityState;
+  history: HistoryEntry[];
+  updatedAt: string;
+}

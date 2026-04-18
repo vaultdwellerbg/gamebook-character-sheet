@@ -1,0 +1,415 @@
+# Gamebook Character Sheet App
+
+## Stack
+
+- Framework: Angular 21.x
+- Language: TypeScript 5.9+
+- State model: Angular signals
+- UI approach: standalone components with Angular Router
+- Persistence: localStorage first
+- Styling: CSS variables with a parchment-inspired theme
+
+## Product Goal
+
+Build a fast, mobile-friendly app for tracking a DestinyQuest-style gamebook hero sheet during play. The app should reduce pencil-and-paper overhead while keeping the experience tactile, readable, and easy to update during combat, quests, item management, and career progression.
+
+## Ruleset Summary
+
+The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/docs/rules.md), [abilities.md](/run/media/system/Stuff/Projects/test/docs/abilities.md), and [combat.md](/run/media/system/Stuff/Projects/test/docs/combat.md).
+
+- Five core attributes: `speed`, `brawn`, `magic`, `armour`, `health`
+- Starting values: `speed 0`, `brawn 0`, `magic 0`, `armour 0`, `health 30`
+- Gold is the main currency
+- Equipment is constrained by named equipment boxes, with only one item equipped per box
+- Backpack capacity is exactly five single-item spaces
+- Every hero has a `path` and a current `career`
+- A hero can only have one career active at a time
+- Training a new career removes the old career's bonuses and abilities
+- Every career grants exactly two special abilities
+- Equipment can also grant special abilities
+- Abilities include type markers such as `mo`, `co`, `pa`, and `sp`
+- Some abilities have equipment requirements, usage limits, set bonuses, or glossary cross-references
+- Combat runs in rounds with attack speed, damage score, armour mitigation, and passive end-of-round effects
+- Only one `sp` ability, one `co` ability, and one backpack item may be used per combat round
+- Special socket-style item bonuses such as runes, glyphs, and dyes are applied immediately and cannot be stored in the backpack
+
+## Core User Flows
+
+1. Create a new hero with default starting attributes and empty equipment slots.
+2. Choose and record a path when it becomes available: warrior, rogue, or mage.
+3. Record the hero's current career and automatically swap career abilities when it changes.
+4. Equip items into valid equipment boxes and prevent multiple items in the same slot.
+5. Manage backpack items with a visible five-slot limit.
+6. Update health, armour, gold, and attributes quickly during combat or story events.
+7. View all active special abilities from both career and equipped items in one place.
+8. Read ability details, requirements, usage limits, and related glossary references.
+9. Save progress automatically and resume later.
+
+## MVP Features
+
+### Character sheet
+
+- Hero name
+- Path and current career at the top of the sheet
+- Core attributes: speed, brawn, magic, armour, health
+- Starting hero preset with `health: 30` and the other attributes at `0`
+- Quick increment and decrement controls for tracked values
+- Separate display for current and bonus-derived values where useful
+
+### Equipment and backpack
+
+- Equipment boxes that map to valid body or gear slots
+- One equipped item per box, enforced by the UI and state layer
+- Backpack view with five visible spaces
+- Quest items, consumables, and gear tracked as individual backpack entries
+- Validation that prevents adding more than five backpack items
+- Support for equipment bonus attachments such as runes, glyphs, and dyes, with a maximum of three per item
+
+### Special abilities
+
+- Dedicated abilities panel on the sheet
+- Two career ability slots for the active career
+- Additional ability entries granted by equipment
+- Ability source badges such as `career`, `item`, and `set`
+- Ability metadata for category, once-per-combat limits, requirements, and linked abilities
+- Ability detail view for glossary text and combat effect notes
+
+### Progression and resources
+
+- Gold counter
+- Path selection and career swapping flow
+- Event log for attribute changes, item gains or losses, path choice, career changes, and ability unlocks
+
+### Session continuity
+
+- Autosave to localStorage
+- Manual export and import as JSON
+
+## Later-Build Features
+
+- Search and filter across the full ability glossary
+- Character templates per path
+- Combat tracking workspace based on the book's round structure
+- Multiple save slots
+- PWA offline install
+- Theming per book world
+
+## Deferred Combat Tracker
+
+Combat tracking is intentionally not part of the first scaffold, but the design should leave room for it later.
+
+### Planned capabilities
+
+- Start a combat with one or more opponents
+- Track round number, hero health, opponent health, and passive effects
+- Roll and record hero and opponent attack speed
+- Resolve winner, loser, stand-off, and damage application by the book rules
+- Distinguish between `damage score` and `damage dice`
+- Track per-round use of `sp`, `co`, and backpack-item actions
+- Show end-of-round passive effects such as bleed, venom, disease, fire aura, and barbs
+- Track temporary combat modifiers to speed, brawn, magic, and armour
+
+### Why it is deferred
+
+- It adds a second major interaction model beyond the character sheet
+- It needs more rules encoding than the core sheet and inventory flow
+- The character sheet app is still useful without it, while combat tracking can be layered on once the base data model is stable
+
+## UX Direction
+
+- Visual style: old-paper adventure journal instead of generic dashboard UI
+- Layout: sticky summary header, slot-based equipment board, compact action bar
+- Interaction: one-tap stat edits, drag-free slot assignment, visible backpack capacity meter
+- Accessibility: strong contrast, keyboard support, and screen-reader labels for all controls
+
+## Recommended App Structure
+
+```text
+src/
+  app/
+    core/
+      models/
+      services/
+      storage/
+      rules/
+    features/
+      dashboard/
+      character/
+      equipment/
+      backpack/
+      abilities/
+      history/
+      settings/
+    shared/
+      ui/
+      pipes/
+      utils/
+    app.routes.ts
+    app.config.ts
+    app.component.ts
+```
+
+## Suggested Routes
+
+- `/` dashboard
+- `/character` full hero sheet
+- `/equipment` equipment boxes and equipped gear
+- `/backpack` five-slot backpack and consumables
+- `/abilities` active special abilities and glossary browser
+- `/history` event log
+- `/settings` import, export, theme, and ruleset tools
+
+A future later-build route could be:
+
+- `/combat` combat tracker and round resolution workspace
+
+## Domain Model
+
+```ts
+export type HeroPath = 'traveller' | 'warrior' | 'rogue' | 'mage';
+export type AbilityType = 'mo' | 'co' | 'pa' | 'sp' | 'set' | 'unknown';
+
+export interface HeroSheet {
+  id: string;
+  name: string;
+  path: HeroPath;
+  careerId?: string;
+  attributes: AttributeBlock;
+  gold: number;
+  equipment: EquipmentLoadout;
+  backpack: BackpackItem[];
+  abilities: AbilityState;
+  history: HistoryEntry[];
+  updatedAt: string;
+}
+
+export interface AttributeBlock {
+  speed: number;
+  brawn: number;
+  magic: number;
+  armour: number;
+  health: StatValue;
+}
+
+export interface StatValue {
+  current: number;
+  max: number;
+}
+
+export interface EquipmentLoadout {
+  slots: Record<string, EquippedItem | null>;
+}
+
+export interface EquippedItem {
+  id: string;
+  name: string;
+  slot: string;
+  bonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  grantedAbilityIds: string[];
+  socketBonuses?: ItemBonus[];
+  setId?: string;
+  notes?: string;
+}
+
+export interface ItemBonus {
+  id: string;
+  kind: 'rune' | 'glyph' | 'dye' | 'special';
+  attributeBonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  grantedAbilityIds?: string[];
+}
+
+export interface BackpackItem {
+  id: string;
+  name: string;
+  kind: 'consumable' | 'quest' | 'misc';
+  charges?: number;
+  notes?: string;
+}
+
+export interface AbilityState {
+  careerAbilityIds: string[];
+  itemAbilityIds: string[];
+  activeSetAbilityIds: string[];
+}
+
+export interface AbilityDefinition {
+  id: string;
+  name: string;
+  type: AbilityType;
+  sourceType: 'career' | 'item' | 'set' | 'unknown';
+  sourceId?: string;
+  summary?: string;
+  rulesText: string;
+  requirements?: string[];
+  usageLimit?: string;
+  linkedAbilityNames?: string[];
+}
+
+export interface CareerDefinition {
+  id: string;
+  name: string;
+  path: Exclude<HeroPath, 'traveller'>;
+  abilityIds: [string, string];
+}
+
+export interface HistoryEntry {
+  id: string;
+  type:
+    | 'attribute'
+    | 'gold'
+    | 'equipment'
+    | 'backpack'
+    | 'path'
+    | 'career'
+    | 'ability';
+  message: string;
+  createdAt: string;
+}
+
+export interface CombatState {
+  round: number;
+  heroAttackSpeed?: number;
+  opponentAttackSpeed?: number;
+  heroUsedSpeedAbility: boolean;
+  heroUsedCombatAbility: boolean;
+  heroUsedBackpackItem: boolean;
+  passiveEffects: CombatEffect[];
+}
+
+export interface CombatEffect {
+  id: string;
+  name: string;
+  source: 'hero' | 'opponent';
+  duration?: number;
+  notes?: string;
+}
+```
+
+## Ability Data Model Notes
+
+The glossary in `docs/abilities.md` implies the app should preserve more than just an ability name.
+
+- Type marker examples: `mo`, `co`, `pa`, `sp`
+- Requirement examples: `requires a dagger in the main or left hand`
+- Usage limit examples: `once per combat`
+- Cross-reference examples: `see Dodge`, `see Webbed`, `see Critical strike`
+- Set-trigger examples: `Faith and duty set`, `Cistene's chattels set`, `Missionary's calling set`
+- Conditional examples: health thresholds, doubles rolled, team battles, undead-only effects
+
+Because of that, the app should treat ability entries as structured data rather than plain notes.
+
+## Rules-Aware Behaviors
+
+- New heroes initialize with `speed 0`, `brawn 0`, `magic 0`, `armour 0`, `health 30/30`
+- Backpack additions are blocked once five items are present
+- Equipping an item replaces any existing item in the same box only after explicit confirmation in the UI
+- Active abilities are computed from the selected career, equipped items, active set bonuses, and item socket bonuses
+- Changing career removes the previous career's abilities and applies the new pair automatically
+- The sheet always shows path and current career together at the top
+- Ability detail cards surface requirements and linked glossary references
+- Set abilities only activate when all required items in the set are equipped
+- Equipment can hold up to three special item bonuses such as runes, glyphs, or dyes
+
+## Angular Architecture
+
+### State
+
+- Keep app state in a signal-based `HeroStoreService`
+- Expose computed signals for `activeAbilities`, `backpackSlotsRemaining`, `totalAttributes`, `canEquipItem`, and `activeSetBonuses`
+- Persist through a `StorageService` that syncs after each meaningful change
+- Store rules metadata separately so careers, slots, sets, abilities, and socket bonuses are data-driven
+- Keep combat state isolated so it can be added later without reshaping the base hero model
+
+### Component strategy
+
+- Use standalone smart route components for each screen
+- Use small presentational components for attribute cards, equipment boxes, backpack slots, and ability entries
+- Favor Angular control flow syntax and signal inputs instead of older patterns
+
+### Forms
+
+- Use reactive forms for hero creation and settings
+- Use direct signal-backed actions for quick stat changes, gear swaps, and career changes
+
+## Initial Screen Breakdown
+
+### Dashboard
+
+- Hero name, path, and career
+- Core attribute summary
+- Gold counter
+- Quick actions for health changes and common item actions
+- Recent history
+
+### Character screen
+
+- Full attribute grid
+- Path and career panel
+- Active special abilities summary
+
+### Equipment screen
+
+- Visual equipment boxes
+- Slot-by-slot equipped item view
+- Attribute bonuses granted by gear
+- Set completion indicators
+- Socket bonus summary per item
+
+### Backpack screen
+
+- Five fixed backpack spaces
+- Add, remove, and inspect item actions
+- Overflow prevention messaging
+- Charges for usable items when relevant
+
+### Abilities screen
+
+- Current career abilities at the top
+- Item-granted abilities below
+- Active set abilities in a separate section
+- Searchable glossary list with detail panels
+- Visual indicators for requirements and once-per-combat usage
+
+## Development Phases
+
+### Phase 1
+
+- Scaffold Angular 21 app
+- Build layout shell and routes
+- Implement rules-aware hero store
+- Add dashboard, character, equipment, and backpack screens
+- Add autosave and basic history tracking
+
+### Phase 2
+
+- Add abilities screen and career management flow
+- Parse the glossary from `docs/abilities.md` into structured seed data
+- Add import and export
+- Refine responsive mobile layout
+- Move slot, career, set, and ability definitions into structured data files
+
+### Phase 3
+
+- Add support for item socket bonuses such as runes, glyphs, and dyes
+- Add glossary search and advanced filtering by ability type and requirements
+- Add multiple save slots
+- Turn the app into a PWA
+
+### Phase 4
+
+- Add the combat tracker using the rules in `docs/combat.md`
+- Support round-by-round attack speed and damage resolution
+- Track temporary effects, per-round ability limits, and passive damage application
+
+## Recommended First Build
+
+If starting today, the best first milestone is:
+
+1. One hero only
+2. Fixed starting rules for the five attributes
+3. Path and current career tracking
+4. Equipment boxes plus a strict five-slot backpack
+5. Active special abilities from career, items, and completed sets
+6. Local autosave and JSON import or export
+
+That keeps the first version tightly aligned with the book rules while still being realistic to build quickly.
