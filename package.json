@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "CHROME_BIN=/usr/bin/chromium-browser ng test",
+    "test:coverage": "CHROME_BIN=/usr/bin/chromium-browser ng test --watch=false --browsers=ChromeHeadless --code-coverage"
   },
   "dependencies": {
     "@angular/animations": "^20.3.1",
@@ -24,6 +25,13 @@
     "@angular/build": "^20.3.1",
     "@angular/cli": "^20.3.1",
     "@angular/compiler-cli": "^20.3.1",
+    "@types/jasmine": "^6.0.0",
+    "jasmine-core": "^6.2.0",
+    "karma": "^6.4.4",
+    "karma-chrome-launcher": "^3.2.0",
+    "karma-coverage": "^2.2.1",
+    "karma-jasmine": "^5.1.0",
+    "karma-jasmine-html-reporter": "^2.2.0",
     "typescript": "^5.9.3"
   }
 }
