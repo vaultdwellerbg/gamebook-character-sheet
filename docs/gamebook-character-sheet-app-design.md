@@ -91,7 +91,6 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Character templates per path
 - Combat tracking workspace based on the book's round structure
 - Multiple save slots
-- PWA offline install
 - Theming per book world
 
 ## Deferred Combat Tracker
@@ -393,7 +392,6 @@ Because of that, the app should treat ability entries as structured data rather 
 - Add support for item socket bonuses such as runes, glyphs, and dyes
 - Add glossary search and advanced filtering by ability type and requirements
 - Add multiple save slots
-- Turn the app into a PWA
 
 ### Phase 4
 
