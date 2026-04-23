@@ -1,0 +1,61 @@
+<section class="equipment-grid">
+  @for (slot of slots(); track slot.key) {
+    <article class="card slot-card">
+      <p class="slot-name">{{ slot.label }}</p>
+      <strong>{{ slot.itemName }}</strong>
+      <p>{{ slot.summary }}</p>
+
+      @if (slot.item) {
+        <div class="socket-panel">
+          <div class="socket-header">
+            <span>Socket bonuses</span>
+            <small>{{ slot.socketBonuses.length }}/3 used</small>
+          </div>
+
+          @if (slot.socketBonuses.length) {
+            <div class="socket-list">
+              @for (bonus of slot.socketBonuses; track bonus.id) {
+                <article class="socket-chip">
+                  <div>
+                    <strong>{{ bonus.name }}</strong>
+                    <small>{{ bonus.kind }}</small>
+                  </div>
+                  <button type="button" class="ghost-button" (click)="removeBonus(slot.key, bonus.id)">
+                    Remove
+                  </button>
+                </article>
+              }
+            </div>
+          } @else {
+            <p class="empty-note">No runes, glyphs, or dyes attached yet.</p>
+          }
+
+          @if (slot.availableBonuses.length) {
+            <div class="socket-actions">
+              <label>
+                <span>Add bonus</span>
+                <select
+                  [ngModel]="selectedBonusBySlot()[slot.key] ?? slot.availableBonuses[0].id"
+                  (ngModelChange)="updateSelection(slot.key, $event)"
+                >
+                  @for (bonus of slot.availableBonuses; track bonus.id) {
+                    <option [ngValue]="bonus.id">{{ bonus.name }}</option>
+                  }
+                </select>
+              </label>
+              <button
+                type="button"
+                (click)="attachSelectedBonus(slot.key)"
+                [disabled]="slot.socketBonuses.length >= 3"
+              >
+                Attach bonus
+              </button>
+            </div>
+          } @else {
+            <p class="empty-note">All available socket bonuses are already attached to this item.</p>
+          }
+        </div>
+      }
+    </article>
+  }
+</section>

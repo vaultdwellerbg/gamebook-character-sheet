@@ -1,0 +1,128 @@
+.equipment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.slot-name {
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+strong {
+  display: block;
+  font-size: 1.3rem;
+  margin-bottom: 8px;
+}
+
+p {
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.socket-panel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.socket-header,
+.socket-chip,
+.socket-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.socket-header span,
+label span {
+  display: block;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.socket-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.socket-chip {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  background: rgba(255, 251, 242, 0.76);
+}
+
+.socket-chip strong {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.socket-chip small,
+.socket-header small,
+.empty-note {
+  color: var(--ink-soft);
+}
+
+.socket-actions {
+  align-items: end;
+  margin-top: 12px;
+}
+
+label,
+select {
+  width: 100%;
+}
+
+select,
+button {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  background: var(--surface-strong);
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: white;
+  border: 0;
+  white-space: nowrap;
+}
+
+.ghost-button {
+  background: rgba(51, 37, 26, 0.84);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 900px) {
+  .equipment-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .socket-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

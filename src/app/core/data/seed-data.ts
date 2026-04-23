@@ -1,5 +1,5 @@
 import { GENERATED_ABILITIES } from './generated/abilities.generated';
-import { AbilityDefinition, CareerDefinition, HeroSheet } from '../models/hero.models';
+import { AbilityDefinition, CareerDefinition, HeroSheet, ItemBonus } from '../models/hero.models';
 
 export const CAREERS: CareerDefinition[] = [
   {
@@ -29,6 +29,34 @@ export const ABILITIES: AbilityDefinition[] = GENERATED_ABILITIES.map((ability) 
   sourceType: careerAbilityIds.has(ability.id) ? 'career' : ability.sourceType
 }));
 
+export const SOCKET_BONUS_OPTIONS: ItemBonus[] = [
+  {
+    id: 'swift-rune',
+    kind: 'rune',
+    name: 'Rune of Swiftness',
+    attributeBonuses: { speed: 1 }
+  },
+  {
+    id: 'bulwark-glyph',
+    kind: 'glyph',
+    name: 'Glyph of Bulwark',
+    attributeBonuses: { armour: 1 }
+  },
+  {
+    id: 'ember-dye',
+    kind: 'dye',
+    name: 'Ember Dye',
+    grantedAbilityIds: ['fire-aura']
+  },
+  {
+    id: 'blood-mark',
+    kind: 'special',
+    name: 'Blood Mark',
+    attributeBonuses: { brawn: 1 },
+    grantedAbilityIds: ['leech']
+  }
+];
+
 export const INITIAL_HERO: HeroSheet = {
   id: 'hero-001',
   name: 'Aren Vale',
@@ -56,7 +84,8 @@ export const INITIAL_HERO: HeroSheet = {
         name: 'Iron Sword',
         slot: 'main-hand',
         bonuses: { brawn: 1 },
-        grantedAbilityIds: ['bleed']
+        grantedAbilityIds: ['bleed'],
+        socketBonuses: []
       },
       'left-hand': null,
       necklace: null,

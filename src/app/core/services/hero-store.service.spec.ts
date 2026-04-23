@@ -60,6 +60,33 @@ describe('HeroStoreService', () => {
     expect(activeIds).toContain('bleed');
   });
 
+  it('applies socket bonus attributes and granted abilities', () => {
+    service.attachSocketBonus('main-hand', 'swift-rune');
+    service.attachSocketBonus('main-hand', 'ember-dye');
+
+    expect(service.totalAttributes().speed).toBe(1);
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('fire-aura');
+  });
+
+  it('enforces the three socket bonus limit per item', () => {
+    service.attachSocketBonus('main-hand', 'swift-rune');
+    service.attachSocketBonus('main-hand', 'bulwark-glyph');
+    service.attachSocketBonus('main-hand', 'ember-dye');
+    service.attachSocketBonus('main-hand', 'blood-mark');
+
+    const socketBonuses = service.hero().equipment.slots['main-hand']?.socketBonuses ?? [];
+    expect(socketBonuses.length).toBe(3);
+    expect(socketBonuses.map((bonus) => bonus.id)).not.toContain('blood-mark');
+  });
+
+  it('removes socket bonus effects cleanly', () => {
+    service.attachSocketBonus('main-hand', 'blood-mark');
+    service.removeSocketBonus('main-hand', 'blood-mark');
+
+    expect(service.totalAttributes().brawn).toBe(1);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('leech');
+  });
+
   it('exports and imports hero JSON', () => {
     service.updatePath('rogue');
     service.adjustGold(25);

@@ -1,6 +1,6 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
-import { ABILITIES, CAREERS, INITIAL_HERO } from '../data/seed-data';
-import { AbilityDefinition, CareerDefinition, HeroPath, HeroSheet } from '../models/hero.models';
+import { ABILITIES, CAREERS, INITIAL_HERO, SOCKET_BONUS_OPTIONS } from '../data/seed-data';
+import { AbilityDefinition, CareerDefinition, HeroPath, HeroSheet, ItemBonus } from '../models/hero.models';
 
 const STORAGE_KEY = 'gamebook-character-sheet.hero';
 
@@ -12,6 +12,7 @@ export class HeroStoreService {
   readonly hero = this.heroState.asReadonly();
   readonly careers = signal<CareerDefinition[]>(CAREERS).asReadonly();
   readonly abilities = signal<AbilityDefinition[]>(ABILITIES).asReadonly();
+  readonly socketBonusOptions = signal<ItemBonus[]>(SOCKET_BONUS_OPTIONS).asReadonly();
 
   readonly backpackSlotsRemaining = computed(() => Math.max(0, 5 - this.hero().backpack.length));
   readonly availableCareers = computed(() => {
@@ -28,15 +29,15 @@ export class HeroStoreService {
     const base = hero.attributes;
     const bonusTotals = Object.values(hero.equipment.slots).reduce(
       (totals, item) => {
-        if (!item?.bonuses) {
+        if (!item) {
           return totals;
         }
 
         return {
-          speed: totals.speed + (item.bonuses.speed ?? 0),
-          brawn: totals.brawn + (item.bonuses.brawn ?? 0),
-          magic: totals.magic + (item.bonuses.magic ?? 0),
-          armour: totals.armour + (item.bonuses.armour ?? 0)
+          speed: totals.speed + this.getItemAttributeBonus(item, 'speed'),
+          brawn: totals.brawn + this.getItemAttributeBonus(item, 'brawn'),
+          magic: totals.magic + this.getItemAttributeBonus(item, 'magic'),
+          armour: totals.armour + this.getItemAttributeBonus(item, 'armour')
         };
       },
       { speed: 0, brawn: 0, magic: 0, armour: 0 }
@@ -156,6 +157,82 @@ export class HeroStoreService {
     this.addHistory('attribute', `Health ${amount >= 0 ? 'recovered' : 'lost'} by ${Math.abs(amount)}.`);
   }
 
+  attachSocketBonus(slot: string, bonusId: string): void {
+    const bonus = this.socketBonusOptions().find((candidate) => candidate.id === bonusId);
+    const item = this.hero().equipment.slots[slot];
+
+    if (!bonus || !item) {
+      return;
+    }
+
+    const existingBonuses = item.socketBonuses ?? [];
+
+    if (existingBonuses.length >= 3 || existingBonuses.some((candidate) => candidate.id === bonus.id)) {
+      return;
+    }
+
+    this.heroState.update((hero) => {
+      const target = hero.equipment.slots[slot];
+
+      if (!target) {
+        return hero;
+      }
+
+      const nextHero = {
+        ...hero,
+        equipment: {
+          slots: {
+            ...hero.equipment.slots,
+            [slot]: {
+              ...target,
+              socketBonuses: [...(target.socketBonuses ?? []), bonus]
+            }
+          }
+        },
+        updatedAt: new Date().toISOString()
+      };
+
+      return this.syncItemAbilities(nextHero);
+    });
+
+    this.addHistory('equipment', `${bonus.name} attached to ${item.name}.`);
+  }
+
+  removeSocketBonus(slot: string, bonusId: string): void {
+    const item = this.hero().equipment.slots[slot];
+    const bonus = item?.socketBonuses?.find((candidate) => candidate.id === bonusId);
+
+    if (!item || !bonus) {
+      return;
+    }
+
+    this.heroState.update((hero) => {
+      const target = hero.equipment.slots[slot];
+
+      if (!target) {
+        return hero;
+      }
+
+      const nextHero = {
+        ...hero,
+        equipment: {
+          slots: {
+            ...hero.equipment.slots,
+            [slot]: {
+              ...target,
+              socketBonuses: (target.socketBonuses ?? []).filter((candidate) => candidate.id !== bonusId)
+            }
+          }
+        },
+        updatedAt: new Date().toISOString()
+      };
+
+      return this.syncItemAbilities(nextHero);
+    });
+
+    this.addHistory('equipment', `${bonus.name} removed from ${item.name}.`);
+  }
+
   exportHero(): string {
     return JSON.stringify(this.hero(), null, 2);
   }
@@ -194,7 +271,7 @@ export class HeroStoreService {
         updatedAt: new Date().toISOString()
       };
 
-      this.heroState.set(nextHero);
+      this.heroState.set(this.syncItemAbilities(nextHero));
       this.addHistory('ability', 'Hero sheet imported from JSON.');
       return { ok: true };
     } catch {
@@ -203,7 +280,7 @@ export class HeroStoreService {
   }
 
   resetHero(): void {
-    this.heroState.set(INITIAL_HERO);
+    this.heroState.set(this.syncItemAbilities(INITIAL_HERO));
   }
 
   private patchHero(patch: Partial<HeroSheet>): void {
@@ -239,10 +316,44 @@ export class HeroStoreService {
 
     try {
       const parsed = JSON.parse(saved) as Partial<HeroSheet>;
-      return this.isValidHeroSheet(parsed) ? ({ ...INITIAL_HERO, ...parsed } as HeroSheet) : INITIAL_HERO;
+      return this.isValidHeroSheet(parsed)
+        ? this.syncItemAbilities({ ...INITIAL_HERO, ...parsed } as HeroSheet)
+        : INITIAL_HERO;
     } catch {
       return INITIAL_HERO;
     }
+  }
+
+  private syncItemAbilities(hero: HeroSheet): HeroSheet {
+    const itemAbilityIds = Object.values(hero.equipment.slots).flatMap((item) =>
+      item
+        ? [
+            ...item.grantedAbilityIds,
+            ...(item.socketBonuses ?? []).flatMap((bonus) => bonus.grantedAbilityIds ?? [])
+          ]
+        : []
+    );
+
+    return {
+      ...hero,
+      abilities: {
+        ...hero.abilities,
+        itemAbilityIds: [...new Set(itemAbilityIds)]
+      }
+    };
+  }
+
+  private getItemAttributeBonus(
+    item: NonNullable<HeroSheet['equipment']['slots'][string]>,
+    attribute: 'speed' | 'brawn' | 'magic' | 'armour'
+  ): number {
+    const itemBonus = item.bonuses?.[attribute] ?? 0;
+    const socketBonus = (item.socketBonuses ?? []).reduce(
+      (total, bonus) => total + (bonus.attributeBonuses?.[attribute] ?? 0),
+      0
+    );
+
+    return itemBonus + socketBonus;
   }
 
   private isValidHeroSheet(value: Partial<HeroSheet> | null | undefined): value is HeroSheet {
