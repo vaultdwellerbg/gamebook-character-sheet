@@ -1,0 +1,41 @@
+<section class="settings-grid">
+  <article class="card">
+    <p class="section-label">Local Storage</p>
+    <h2>Autosave is on</h2>
+    <p>The app stores the hero sheet in browser storage after each meaningful update.</p>
+  </article>
+
+  <article class="card">
+    <p class="section-label">Export</p>
+    <p>Download the current hero sheet as formatted JSON for backup or migration.</p>
+    <button type="button" (click)="downloadExport()">Download JSON</button>
+  </article>
+
+  <article class="card">
+    <p class="section-label">Import</p>
+    <p>Paste a previously exported hero JSON payload, then import it into the current save slot.</p>
+    <textarea [(ngModel)]="importText" rows="9" placeholder="Paste hero JSON here"></textarea>
+    <div class="button-row">
+      <button type="button" (click)="importFromText()">Import JSON</button>
+      <button type="button" class="secondary" (click)="clearImport()">Clear</button>
+    </div>
+    @if (message(); as notice) {
+      <p class="notice">{{ notice }}</p>
+    }
+  </article>
+
+  <article class="card">
+    <p class="section-label">Reset</p>
+    <p>Use this while scaffolding to restore the seeded traveller profile.</p>
+    <button type="button" class="secondary" (click)="store.resetHero()">Reset hero</button>
+  </article>
+
+  <article class="card card-wide">
+    <p class="section-label">Roadmap Notes</p>
+    <ul>
+      <li>Phase 2 now includes generated glossary data and JSON import/export.</li>
+      <li>Combat tracking remains a later build.</li>
+      <li>Cloud sync is intentionally out of scope for now.</li>
+    </ul>
+  </article>
+</section>

@@ -1,0 +1,78 @@
+<section class="abilities-layout">
+  <article class="card card-wide">
+    <p class="section-label">Browse Glossary</p>
+    <div class="toolbar">
+      <input [(ngModel)]="searchTerm" type="search" placeholder="Search abilities, requirements, or linked rules">
+      <p>{{ filteredAbilities().length }} abilities shown</p>
+    </div>
+  </article>
+
+  <article class="card">
+    <p class="section-label">Career Abilities</p>
+    @if (store.currentCareer(); as career) {
+      <h2>{{ career.name }}</h2>
+      <div class="ability-list">
+        @for (ability of store.currentCareerAbilities(); track ability.id) {
+          <article class="ability-card">
+            <header>
+              <strong>{{ ability.name }}</strong>
+              <span>{{ ability.type }}</span>
+            </header>
+            <p>{{ ability.summary ?? ability.rulesText }}</p>
+          </article>
+        }
+      </div>
+    } @else {
+      <p class="empty-state">Choose a path and career to activate the hero's two career abilities.</p>
+    }
+  </article>
+
+  <article class="card">
+    <p class="section-label">Active Sheet Abilities</p>
+    <div class="ability-list">
+      @for (ability of store.activeAbilities(); track ability.id) {
+        <article class="ability-card">
+          <header>
+            <strong>{{ ability.name }}</strong>
+            <span>{{ ability.type }}</span>
+          </header>
+          <p>{{ ability.rulesText }}</p>
+          @if (ability.usageLimit) {
+            <small>{{ ability.usageLimit }}</small>
+          }
+        </article>
+      } @empty {
+        <p class="empty-state">No active abilities yet beyond the starter gear.</p>
+      }
+    </div>
+  </article>
+
+  <article class="card card-wide">
+    <p class="section-label">Glossary Seed</p>
+    <div class="ability-list glossary-list">
+      @for (ability of filteredAbilities(); track ability.id) {
+        <article class="ability-card">
+          <header>
+            <div>
+              <strong>{{ ability.name }}</strong>
+              <small>{{ ability.sourceType }}</small>
+            </div>
+            <span>{{ ability.type }}</span>
+          </header>
+          <p>{{ ability.rulesText }}</p>
+          @if (ability.requirements?.length) {
+            <small>Requirements: {{ ability.requirements?.join(', ') }}</small>
+          }
+          @if (ability.usageLimit) {
+            <small>{{ ability.usageLimit }}</small>
+          }
+          @if (ability.linkedAbilityNames?.length) {
+            <small>Linked: {{ ability.linkedAbilityNames?.join(', ') }}</small>
+          }
+        </article>
+      } @empty {
+        <p class="empty-state">No abilities matched that search.</p>
+      }
+    </div>
+  </article>
+</section>

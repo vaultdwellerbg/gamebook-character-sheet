@@ -1,0 +1,113 @@
+.page-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 18px;
+}
+
+.card {
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+
+.card-wide {
+  min-width: 0;
+}
+
+.section-label {
+  margin: 0 0 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.stack,
+.controls {
+  display: grid;
+  gap: 10px;
+}
+
+label span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-soft);
+}
+
+select,
+button {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  background: var(--surface-strong);
+}
+
+.career-abilities {
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 251, 242, 0.75);
+  border: 1px solid var(--line);
+}
+
+.career-abilities strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 1rem;
+}
+
+.career-abilities ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.attributes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.attributes article {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  padding: 16px;
+  background: rgba(255, 251, 242, 0.7);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+strong {
+  font-size: 1.5rem;
+}
+
+.controls {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.health-card {
+  grid-column: span 3;
+}
+
+@media (max-width: 900px) {
+  .page-grid,
+  .attributes {
+    grid-template-columns: 1fr;
+  }
+
+  .health-card {
+    grid-column: span 1;
+  }
+}

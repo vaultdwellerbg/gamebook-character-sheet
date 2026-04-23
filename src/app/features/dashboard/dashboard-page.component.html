@@ -1,0 +1,50 @@
+<section class="dashboard-grid">
+  <article class="panel panel-wide">
+    <p class="section-label">Current Sheet</p>
+    <h2>{{ store.hero().name }}</h2>
+    <p class="lede">
+      Built around the five core DestinyQuest attributes, with local autosave and a route structure
+      ready for later combat tracking.
+    </p>
+
+    <div class="stat-grid">
+      @for (stat of stats(); track stat.label) {
+        <article>
+          <span>{{ stat.label }}</span>
+          <strong>{{ stat.value }}</strong>
+        </article>
+      }
+    </div>
+  </article>
+
+  <article class="panel">
+    <p class="section-label">Quick Actions</p>
+    <div class="actions">
+      <button type="button" (click)="store.adjustHealth(4)">Heal 4</button>
+      <button type="button" (click)="store.adjustHealth(-4)">Take 4 damage</button>
+      <button type="button" (click)="store.adjustGold(10)">Gain 10 gold</button>
+      <button type="button" (click)="store.adjustGold(-5)">Spend 5 gold</button>
+    </div>
+  </article>
+
+  <article class="panel">
+    <p class="section-label">Current Direction</p>
+    <ul class="feature-list">
+      <li>Combat tracker stays out of the first build.</li>
+      <li>Backpack is locked to five slots.</li>
+      <li>Career abilities update from path progression.</li>
+    </ul>
+  </article>
+
+  <article class="panel panel-wide">
+    <p class="section-label">Recent History</p>
+    <div class="history-list">
+      @for (entry of store.hero().history; track entry.id) {
+        <article>
+          <strong>{{ entry.message }}</strong>
+          <span>{{ entry.createdAt | date: 'medium' }}</span>
+        </article>
+      }
+    </div>
+  </article>
+</section>
