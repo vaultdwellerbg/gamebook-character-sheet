@@ -60,6 +60,32 @@ describe('HeroStoreService', () => {
     expect(activeIds).toContain('bleed');
   });
 
+  it('tracks the active origin of equipped and career abilities', () => {
+    service.updatePath('mage');
+    service.updateCareer('battle-mage');
+    service.attachSocketBonus('main-hand', 'ember-dye');
+
+    const healEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'heal');
+    const bleedEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'bleed');
+    const fireAuraEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'fire-aura');
+
+    expect(healEntry?.origins).toEqual([
+      jasmine.objectContaining({ kind: 'career', sourceId: 'battle-mage', sourceName: 'Battle Mage' })
+    ]);
+    expect(bleedEntry?.origins).toEqual([
+      jasmine.objectContaining({ kind: 'item', sourceId: 'iron-sword', sourceName: 'Iron Sword', slot: 'main-hand' })
+    ]);
+    expect(fireAuraEntry?.origins).toEqual([
+      jasmine.objectContaining({
+        kind: 'socket',
+        sourceId: 'ember-dye',
+        sourceName: 'Ember Dye',
+        slot: 'main-hand',
+        parentItemName: 'Iron Sword'
+      })
+    ]);
+  });
+
   it('applies socket bonus attributes and granted abilities', () => {
     service.attachSocketBonus('main-hand', 'swift-rune');
     service.attachSocketBonus('main-hand', 'ember-dye');

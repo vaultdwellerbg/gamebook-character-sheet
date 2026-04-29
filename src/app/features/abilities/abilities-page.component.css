@@ -41,6 +41,38 @@ input {
   background: rgba(255, 251, 242, 0.9);
 }
 
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+}
+
+.filter-label {
+  min-width: 0;
+  text-align: left;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+}
+
+select {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  background: rgba(255, 251, 242, 0.9);
+  color: inherit;
+}
+
 .ability-list {
   display: grid;
   gap: 12px;
@@ -101,6 +133,10 @@ p {
 @media (max-width: 900px) {
   .abilities-layout,
   .glossary-list {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-grid {
     grid-template-columns: 1fr;
   }
 

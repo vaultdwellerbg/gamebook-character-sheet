@@ -2,8 +2,18 @@
   <article class="card card-wide">
     <p class="section-label">Browse Glossary</p>
     <div class="toolbar">
-      <input [(ngModel)]="searchTerm" type="search" placeholder="Search abilities, requirements, or linked rules">
+      <input [(ngModel)]="searchTerm" type="search" placeholder="Search abilities or linked rules">
       <p>{{ filteredAbilities().length }} abilities shown</p>
+    </div>
+    <div class="filter-grid">
+      <label>
+        <span class="filter-label">Type</span>
+        <select [(ngModel)]="selectedType">
+          @for (filter of abilityTypeFilters; track filter.value) {
+            <option [value]="filter.value">{{ filter.label }}</option>
+          }
+        </select>
+      </label>
     </div>
   </article>
 
@@ -30,15 +40,16 @@
   <article class="card">
     <p class="section-label">Active Sheet Abilities</p>
     <div class="ability-list">
-      @for (ability of store.activeAbilities(); track ability.id) {
+      @for (entry of store.activeAbilityEntries(); track entry.ability.id) {
         <article class="ability-card">
           <header>
-            <strong>{{ ability.name }}</strong>
-            <span>{{ ability.type }}</span>
+            <strong>{{ entry.ability.name }}</strong>
+            <span>{{ entry.ability.type }}</span>
           </header>
-          <p>{{ ability.rulesText }}</p>
-          @if (ability.usageLimit) {
-            <small>{{ ability.usageLimit }}</small>
+          <p>{{ entry.ability.rulesText }}</p>
+          <small>From: {{ describeOrigins(entry.origins) }}</small>
+          @if (entry.ability.usageLimit) {
+            <small>{{ entry.ability.usageLimit }}</small>
           }
         </article>
       } @empty {
@@ -53,15 +64,12 @@
       @for (ability of filteredAbilities(); track ability.id) {
         <article class="ability-card">
           <header>
-            <div>
-              <strong>{{ ability.name }}</strong>
-              <small>{{ ability.sourceType }}</small>
-            </div>
+            <strong>{{ ability.name }}</strong>
             <span>{{ ability.type }}</span>
           </header>
           <p>{{ ability.rulesText }}</p>
-          @if (ability.requirements?.length) {
-            <small>Requirements: {{ ability.requirements?.join(', ') }}</small>
+          @if (ability.summary) {
+            <small>Summary: {{ ability.summary }}</small>
           }
           @if (ability.usageLimit) {
             <small>{{ ability.usageLimit }}</small>

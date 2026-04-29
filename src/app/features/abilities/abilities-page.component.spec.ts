@@ -37,4 +37,25 @@ describe('AbilitiesPageComponent', () => {
     expect(filteredIds.length).toBeGreaterThan(0);
     expect(filteredIds).toContain('backstab');
   });
+
+  it('filters abilities by type', () => {
+    component['selectedType'].set('set');
+    fixture.detectChanges();
+
+    const filtered = component['filteredAbilities']();
+
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every((ability) => ability.type === 'set')).toBeTrue();
+  });
+
+  it('shows active ability origins instead of glossary source labels', () => {
+    component['store'].updatePath('mage');
+    component['store'].updateCareer('battle-mage');
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain('From: Battle Mage career');
+    expect(text).not.toContain('Requirements:');
+  });
 });

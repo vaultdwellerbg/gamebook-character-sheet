@@ -1,6 +1,6 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
 import { ABILITIES, CAREERS, INITIAL_HERO, SOCKET_BONUS_OPTIONS } from '../data/seed-data';
-import { AbilityDefinition, CareerDefinition, HeroPath, HeroSheet, ItemBonus } from '../models/hero.models';
+import { ActiveAbilityEntry, ActiveAbilityOrigin, AbilityDefinition, CareerDefinition, HeroPath, HeroSheet, ItemBonus } from '../models/hero.models';
 
 const STORAGE_KEY = 'gamebook-character-sheet.hero';
 
@@ -58,14 +58,49 @@ export class HeroStoreService {
   });
 
   readonly activeAbilities = computed(() => {
-    const hero = this.hero();
-    const ids = new Set([
-      ...hero.abilities.careerAbilityIds,
-      ...hero.abilities.itemAbilityIds,
-      ...hero.abilities.activeSetAbilityIds
+    return this.activeAbilityEntries().map((entry) => entry.ability);
+  });
+  readonly activeAbilityEntries = computed<ActiveAbilityEntry[]>(() => {
+    const originMap = new Map<string, ActiveAbilityOrigin[]>();
+    const currentCareer = this.currentCareer();
+
+    if (currentCareer) {
+      this.addAbilityOrigins(
+        currentCareer.abilityIds,
+        originMap,
+        [{ kind: 'career', sourceId: currentCareer.id, sourceName: currentCareer.name }]
+      );
+    }
+
+    Object.values(this.hero().equipment.slots).forEach((item) => {
+      if (!item) {
+        return;
+      }
+
+      this.addAbilityOrigins(item.grantedAbilityIds, originMap, [
+        { kind: 'item', sourceId: item.id, sourceName: item.name, slot: item.slot }
+      ]);
+
+      (item.socketBonuses ?? []).forEach((bonus) => {
+        this.addAbilityOrigins(bonus.grantedAbilityIds ?? [], originMap, [
+          {
+            kind: 'socket',
+            sourceId: bonus.id,
+            sourceName: bonus.name,
+            slot: item.slot,
+            parentItemName: item.name
+          }
+        ]);
+      });
+    });
+
+    this.addAbilityOrigins(this.hero().abilities.activeSetAbilityIds, originMap, [
+      { kind: 'set', sourceId: 'active-set', sourceName: 'Set bonus' }
     ]);
 
-    return this.abilities().filter((ability) => ids.has(ability.id));
+    return this.abilities()
+      .filter((ability) => originMap.has(ability.id))
+      .map((ability) => ({ ability, origins: originMap.get(ability.id) ?? [] }));
   });
 
   readonly currentCareerAbilities = computed(() => {
@@ -341,6 +376,17 @@ export class HeroStoreService {
         itemAbilityIds: [...new Set(itemAbilityIds)]
       }
     };
+  }
+
+  private addAbilityOrigins(
+    abilityIds: readonly string[],
+    originMap: Map<string, ActiveAbilityOrigin[]>,
+    origins: ActiveAbilityOrigin[]
+  ): void {
+    abilityIds.forEach((abilityId) => {
+      const existing = originMap.get(abilityId) ?? [];
+      originMap.set(abilityId, [...existing, ...origins]);
+    });
   }
 
   private getItemAttributeBonus(

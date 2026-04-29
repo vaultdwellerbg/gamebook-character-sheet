@@ -49,8 +49,6 @@ export interface AbilityDefinition {
   id: string;
   name: string;
   type: AbilityType;
-  sourceType: 'career' | 'item' | 'set' | 'unknown';
-  sourceId?: string;
   summary?: string;
   rulesText: string;
   requirements?: string[];
@@ -62,6 +60,19 @@ export interface AbilityState {
   careerAbilityIds: string[];
   itemAbilityIds: string[];
   activeSetAbilityIds: string[];
+}
+
+export interface ActiveAbilityOrigin {
+  kind: 'career' | 'item' | 'socket' | 'set';
+  sourceId: string;
+  sourceName: string;
+  slot?: string;
+  parentItemName?: string;
+}
+
+export interface ActiveAbilityEntry {
+  ability: AbilityDefinition;
+  origins: ActiveAbilityOrigin[];
 }
 
 export interface CareerDefinition {

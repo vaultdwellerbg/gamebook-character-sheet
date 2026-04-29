@@ -22,12 +22,7 @@ export const CAREERS: CareerDefinition[] = [
   }
 ];
 
-const careerAbilityIds = new Set(CAREERS.flatMap((career) => career.abilityIds));
-
-export const ABILITIES: AbilityDefinition[] = GENERATED_ABILITIES.map((ability) => ({
-  ...ability,
-  sourceType: careerAbilityIds.has(ability.id) ? 'career' : ability.sourceType
-}));
+export const ABILITIES: AbilityDefinition[] = GENERATED_ABILITIES;
 
 export const SOCKET_BONUS_OPTIONS: ItemBonus[] = [
   {

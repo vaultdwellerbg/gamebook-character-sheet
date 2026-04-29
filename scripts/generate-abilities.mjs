@@ -75,7 +75,6 @@ function parseEntry(rawEntry) {
     id: slugify(name),
     name,
     type: normaliseType(rawType),
-    sourceType: inferSourceType(rawType, name),
     summary,
     rulesText,
     requirements,
@@ -90,14 +89,6 @@ function normaliseType(rawType) {
   }
 
   return rawType === 'co + pa' ? 'unknown' : rawType;
-}
-
-function inferSourceType(rawType, name) {
-  if (rawType === '-' || / set$/i.test(name)) {
-    return 'set';
-  }
-
-  return 'unknown';
 }
 
 function extractRequirements(text) {
@@ -168,7 +159,6 @@ function renderEntry(entry) {
     `    id: ${quote(entry.id)},`,
     `    name: ${quote(entry.name)},`,
     `    type: ${quote(entry.type)},`,
-    `    sourceType: ${quote(entry.sourceType)},`,
     `    summary: ${quote(entry.summary)},`,
     `    rulesText: ${quote(entry.rulesText)},`
   ];

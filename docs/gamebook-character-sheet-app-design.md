@@ -235,8 +235,6 @@ export interface AbilityDefinition {
   id: string;
   name: string;
   type: AbilityType;
-  sourceType: 'career' | 'item' | 'set' | 'unknown';
-  sourceId?: string;
   summary?: string;
   rulesText: string;
   requirements?: string[];
