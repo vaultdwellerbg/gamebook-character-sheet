@@ -1,0 +1,37 @@
+<section class="wrap">
+  <article class="summary-card">
+    <p class="section-label">Capacity</p>
+    <h2>{{ store.hero().backpack.length }}/5 slots used</h2>
+    <p>{{ store.backpackSlotsRemaining() }} slots remaining</p>
+
+    <div class="add-panel">
+      <button type="button" (click)="openAddDialog()" [disabled]="store.backpackSlotsRemaining() === 0">
+        Add to backpack
+      </button>
+    </div>
+  </article>
+
+  <div class="slots">
+    @for (slot of displaySlots(); track slot.index) {
+      <article class="slot">
+        <span class="slot-index">Slot {{ slot.index }}</span>
+        <strong>{{ slot.name }}</strong>
+        <p>{{ slot.detail }}</p>
+        @if (slot.itemId) {
+          <div class="button-stack">
+            <button type="button" (click)="openEditDialog(slot.itemId)">Edit</button>
+            <button type="button" class="ghost-button" (click)="removeItem(slot.itemId)">Remove</button>
+          </div>
+        }
+      </article>
+    }
+  </div>
+</section>
+
+@if (isAddingItem() || editingItem()) {
+  <app-backpack-item-dialog
+    [item]="editingItem()"
+    (cancel)="closeDialog()"
+    (saveItem)="saveItem($event)"
+  />
+}

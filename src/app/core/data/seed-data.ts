@@ -1,5 +1,10 @@
 import { GENERATED_ABILITIES } from './generated/abilities.generated';
-import { AbilityDefinition, CareerDefinition, HeroSheet, ItemBonus } from '../models/hero.models';
+import {
+  AbilityDefinition,
+  CareerDefinition,
+  HeroSheet,
+  ItemBonus
+} from '../models/hero.models';
 
 export const CAREERS: CareerDefinition[] = [
   {

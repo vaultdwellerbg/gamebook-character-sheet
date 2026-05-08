@@ -37,8 +37,22 @@ export interface EquipmentLoadout {
   slots: Record<string, EquippedItem | null>;
 }
 
+export interface EquipmentItemInput {
+  name: string;
+  bonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  grantedAbilityIds: string[];
+  notes?: string;
+}
+
 export interface BackpackItem {
   id: string;
+  name: string;
+  kind: 'consumable' | 'quest' | 'misc';
+  charges?: number;
+  notes?: string;
+}
+
+export interface BackpackItemInput {
   name: string;
   kind: 'consumable' | 'quest' | 'misc';
   charges?: number;

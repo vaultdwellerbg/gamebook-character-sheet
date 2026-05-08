@@ -1,0 +1,81 @@
+<div class="dialog-backdrop" (click)="cancel.emit()">
+  <section class="dialog-card" (click)="$event.stopPropagation()">
+    <header class="dialog-header">
+      <div>
+        <p class="section-label">{{ item() ? 'Edit Item' : 'Add Item' }}</p>
+        <h2>{{ slotLabel() }}</h2>
+      </div>
+      <button type="button" class="ghost-button" (click)="cancel.emit()">Close</button>
+    </header>
+
+    <form [formGroup]="form" class="dialog-form" (ngSubmit)="submit()">
+      <label>
+        <span>Name</span>
+        <input formControlName="name" type="text" placeholder="Item name">
+      </label>
+
+      <div class="bonus-grid">
+        <label>
+          <span>Speed</span>
+          <input formControlName="speed" type="number">
+        </label>
+        <label>
+          <span>Brawn</span>
+          <input formControlName="brawn" type="number">
+        </label>
+        <label>
+          <span>Magic</span>
+          <input formControlName="magic" type="number">
+        </label>
+        <label>
+          <span>Armour</span>
+          <input formControlName="armour" type="number">
+        </label>
+      </div>
+
+      <div class="ability-picker">
+        <label>
+          <span>Abilities</span>
+          <input
+            type="search"
+            placeholder="Search abilities"
+            [value]="abilitySearch()"
+            (input)="abilitySearch.set($any($event.target).value)"
+          >
+        </label>
+
+        @if (abilitySuggestions().length) {
+          <div class="ability-suggestions">
+            @for (ability of abilitySuggestions(); track ability.id) {
+              <button type="button" class="suggestion-button" (click)="addAbility(ability.id)">
+                <strong>{{ ability.name }}</strong>
+                <small>{{ ability.type }}</small>
+              </button>
+            }
+          </div>
+        }
+
+        @if (selectedAbilities().length) {
+          <div class="selected-abilities">
+            @for (ability of selectedAbilities(); track ability.id) {
+              <button type="button" class="ability-chip" (click)="removeAbility(ability.id)">
+                {{ ability.name }}
+                <span>Remove</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <label>
+        <span>Notes</span>
+        <textarea formControlName="notes" rows="4" placeholder="Optional notes"></textarea>
+      </label>
+
+      <div class="dialog-actions">
+        <button type="button" class="ghost-button" (click)="cancel.emit()">Cancel</button>
+        <button type="submit">Save Item</button>
+      </div>
+    </form>
+  </section>
+</div>

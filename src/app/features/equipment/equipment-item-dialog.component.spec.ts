@@ -1,0 +1,92 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { EquipmentItemDialogComponent } from './equipment-item-dialog.component';
+
+describe('EquipmentItemDialogComponent', () => {
+  let fixture: ComponentFixture<EquipmentItemDialogComponent>;
+  let component: EquipmentItemDialogComponent;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [EquipmentItemDialogComponent]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(EquipmentItemDialogComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('slotLabel', 'main hand');
+    fixture.detectChanges();
+  });
+
+  it('patches the form from the provided item', () => {
+    fixture.componentRef.setInput('item', {
+      id: 'iron-sword',
+      name: 'Iron Sword',
+      slot: 'main-hand',
+      bonuses: { brawn: 1 },
+      grantedAbilityIds: ['bleed'],
+      socketBonuses: [],
+      notes: 'Starter weapon'
+    });
+    fixture.detectChanges();
+
+    const value = component['form'].getRawValue();
+
+    expect(value.name).toBe('Iron Sword');
+    expect(value.brawn).toBe(1);
+    expect(value.grantedAbilityIds).toEqual(['bleed']);
+    expect(value.notes).toBe('Starter weapon');
+  });
+
+  it('emits the entered item payload on submit', () => {
+    const emitSpy = spyOn(component['saveItem'], 'emit');
+
+    component['form'].setValue({
+      name: 'Oak Wand',
+      speed: 0,
+      brawn: 0,
+      magic: 1,
+      armour: 0,
+      grantedAbilityIds: ['heal'],
+      notes: 'Restoration focus'
+    });
+
+    component['submit']();
+
+    expect(emitSpy).toHaveBeenCalledWith({
+      name: 'Oak Wand',
+      bonuses: { speed: 0, brawn: 0, magic: 1, armour: 0 },
+      grantedAbilityIds: ['heal'],
+      notes: 'Restoration focus'
+    });
+  });
+
+  it('suggests matching abilities from the search input', () => {
+    component['abilitySearch'].set('heal');
+    fixture.detectChanges();
+
+    const suggestions = component['abilitySuggestions']().map((ability) => ability.id);
+
+    expect(suggestions).toContain('heal');
+    expect(suggestions.length).toBeLessThanOrEqual(6);
+  });
+
+  it('does not suggest abilities when only the description matches the search input', () => {
+    component['abilitySearch'].set('surround');
+    fixture.detectChanges();
+
+    expect(component['abilitySuggestions']()).toEqual([]);
+  });
+
+  it('adds and removes abilities through the autocomplete picker', () => {
+    component['abilitySearch'].set('heal');
+    component['addAbility']('heal');
+    fixture.detectChanges();
+
+    expect(component['form'].controls.grantedAbilityIds.value).toEqual(['heal']);
+    expect(component['abilitySearch']()).toBe('');
+    expect(component['selectedAbilities']().map((ability) => ability.id)).toEqual(['heal']);
+
+    component['removeAbility']('heal');
+
+    expect(component['form'].controls.grantedAbilityIds.value).toEqual([]);
+  });
+});

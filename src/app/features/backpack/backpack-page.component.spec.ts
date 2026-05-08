@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BackpackPageComponent } from './backpack-page.component';
+import { HeroStoreService } from '../../core/services/hero-store.service';
 
 describe('BackpackPageComponent', () => {
   const storageKey = 'gamebook-character-sheet.hero';
   let fixture: ComponentFixture<BackpackPageComponent>;
+  let component: BackpackPageComponent;
+  let store: HeroStoreService;
 
   beforeEach(async () => {
     localStorage.removeItem(storageKey);
@@ -12,6 +15,8 @@ describe('BackpackPageComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(BackpackPageComponent);
+    component = fixture.componentInstance;
+    store = TestBed.inject(HeroStoreService);
     fixture.detectChanges();
   });
 
@@ -27,5 +32,69 @@ describe('BackpackPageComponent', () => {
     expect(slots.length).toBe(5);
     expect(text).toContain('slots used');
     expect(text).toContain('slots remaining');
+    expect(text).toContain('Add to backpack');
+  });
+
+  it('updates the rendered slots after adding and removing backpack items', () => {
+    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 });
+    fixture.detectChanges();
+
+    let slotTexts = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.slot')).map(
+      (slot) => slot.textContent ?? ''
+    );
+    expect(slotTexts.some((text) => text.includes('Smoke Bomb'))).toBeTrue();
+
+    const itemId = store.hero().backpack.find((item) => item.name === 'Smoke Bomb')?.id;
+    expect(itemId).toBeDefined();
+
+    store.removeBackpackItem(itemId!);
+    fixture.detectChanges();
+
+    slotTexts = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.slot')).map(
+      (slot) => slot.textContent ?? ''
+    );
+    expect(slotTexts.some((text) => text.includes('Smoke Bomb'))).toBeFalse();
+  });
+
+  it('adds and removes backpack items through the component actions', () => {
+    component['openAddDialog']();
+    component['saveItem']({ name: 'Lockpick Case', kind: 'misc', charges: 3 });
+    fixture.detectChanges();
+
+    expect(store.hero().backpack.some((item) => item.name === 'Lockpick Case')).toBeTrue();
+
+    const itemId = store.hero().backpack.find((item) => item.name === 'Lockpick Case')?.id;
+    expect(itemId).toBeDefined();
+
+    component['removeItem'](itemId!);
+    fixture.detectChanges();
+
+    expect(store.hero().backpack.some((item) => item.name === 'Lockpick Case')).toBeFalse();
+  });
+
+  it('disables adding items when the backpack is full', () => {
+    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 });
+    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', charges: 3 });
+    store.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 });
+    fixture.detectChanges();
+
+    expect(store.backpackSlotsRemaining()).toBe(0);
+
+    const beforeCount = store.hero().backpack.length;
+    component['openAddDialog']();
+    component['saveItem']({ name: 'Map Fragment', kind: 'quest' });
+
+    expect(store.hero().backpack.length).toBe(beforeCount);
+  });
+
+  it('opens edit mode and updates a backpack item through the dialog flow', () => {
+    const itemId = store.hero().backpack[0].id;
+
+    component['openEditDialog'](itemId);
+    component['saveItem']({ name: 'Flask of Healing', kind: 'consumable', charges: 0, notes: 'Empty' });
+
+    expect(store.hero().backpack[0].charges).toBe(0);
+    expect(store.hero().backpack[0].notes).toBe('Empty');
+    expect(component['editingItem']()).toBeNull();
   });
 });

@@ -60,6 +60,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 
 - Equipment boxes that map to valid body or gear slots
 - One equipped item per box, enforced by the UI and state layer
+- Equipment items and backpack items are separate categories and are not transferred between those systems
 - Backpack view with five visible spaces
 - Quest items, consumables, and gear tracked as individual backpack entries
 - Validation that prevents adding more than five backpack items
@@ -300,6 +301,8 @@ Because of that, the app should treat ability entries as structured data rather 
 - New heroes initialize with `speed 0`, `brawn 0`, `magic 0`, `armour 0`, `health 30/30`
 - Backpack additions are blocked once five items are present
 - Equipping an item replaces any existing item in the same box only after explicit confirmation in the UI
+- Equipment entries can be equipped or unequipped, but they are not converted into backpack entries
+- Backpack entries can be added or removed, but they are not equipped into body or gear slots
 - Active abilities are computed from the selected career, equipped items, active set bonuses, and item socket bonuses
 - Changing career removes the previous career's abilities and applies the new pair automatically
 - The sheet always shows path and current career together at the top
@@ -348,6 +351,7 @@ Because of that, the app should treat ability entries as structured data rather 
 
 - Visual equipment boxes
 - Slot-by-slot equipped item view
+- Equip and unequip actions for equipment-category items
 - Attribute bonuses granted by gear
 - Set completion indicators
 - Socket bonus summary per item
@@ -356,6 +360,7 @@ Because of that, the app should treat ability entries as structured data rather 
 
 - Five fixed backpack spaces
 - Add, remove, and inspect item actions
+- Backpack-only item management with no equip-to-slot flow
 - Overflow prevention messaging
 - Charges for usable items when relevant
 

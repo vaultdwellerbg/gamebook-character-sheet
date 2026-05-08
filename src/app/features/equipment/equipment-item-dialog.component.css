@@ -1,0 +1,139 @@
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(33, 22, 12, 0.64);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 10;
+}
+
+.dialog-card {
+  width: min(720px, 100%);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+
+.dialog-header,
+.dialog-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.section-label,
+label span {
+  display: block;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+h2 {
+  margin: 0;
+}
+
+.dialog-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.bonus-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+input,
+textarea,
+button {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  background: var(--surface-strong);
+  font: inherit;
+}
+
+.ability-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.ability-suggestions {
+  display: grid;
+  gap: 8px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.suggestion-button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.suggestion-button strong {
+  font-size: 0.95rem;
+}
+
+.suggestion-button small,
+.ability-chip span {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.68rem;
+}
+
+.selected-abilities {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ability-chip {
+  width: auto;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: white;
+}
+
+.suggestion-button,
+.ability-chip {
+  background: rgba(255, 251, 242, 0.86);
+  border: 1px solid var(--line);
+  color: inherit;
+  text-align: left;
+}
+
+.ghost-button {
+  background: rgba(51, 37, 26, 0.84);
+}
+
+@media (max-width: 720px) {
+  .bonus-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dialog-header,
+  .dialog-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

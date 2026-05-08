@@ -1,6 +1,18 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
 import { ABILITIES, CAREERS, INITIAL_HERO, SOCKET_BONUS_OPTIONS } from '../data/seed-data';
-import { ActiveAbilityEntry, ActiveAbilityOrigin, AbilityDefinition, CareerDefinition, HeroPath, HeroSheet, ItemBonus } from '../models/hero.models';
+import {
+  ActiveAbilityEntry,
+  ActiveAbilityOrigin,
+  AbilityDefinition,
+  BackpackItem,
+  BackpackItemInput,
+  CareerDefinition,
+  EquipmentItemInput,
+  EquippedItem,
+  HeroPath,
+  HeroSheet,
+  ItemBonus
+} from '../models/hero.models';
 
 const STORAGE_KEY = 'gamebook-character-sheet.hero';
 
@@ -190,6 +202,133 @@ export class HeroStoreService {
     }));
 
     this.addHistory('attribute', `Health ${amount >= 0 ? 'recovered' : 'lost'} by ${Math.abs(amount)}.`);
+  }
+
+  saveEquippedItem(slot: string, input: EquipmentItemInput): boolean {
+    const normalized = this.normalizeEquipmentInput(input);
+
+    if (!normalized) {
+      return false;
+    }
+
+    const existingItem = this.hero().equipment.slots[slot];
+    const nextItem: EquippedItem = {
+      id: existingItem?.id ?? `${slot}-${this.createId()}`,
+      name: normalized.name,
+      slot,
+      bonuses: normalized.bonuses,
+      grantedAbilityIds: normalized.grantedAbilityIds,
+      socketBonuses: existingItem?.socketBonuses ?? [],
+      setId: existingItem?.setId,
+      notes: normalized.notes
+    };
+
+    this.heroState.update((hero) =>
+      this.syncItemAbilities({
+        ...hero,
+        equipment: {
+          slots: {
+            ...hero.equipment.slots,
+            [slot]: nextItem
+          }
+        },
+        updatedAt: new Date().toISOString()
+      })
+    );
+
+    this.addHistory(
+      'equipment',
+      existingItem
+        ? `${slot} updated to ${nextItem.name}.`
+        : `${nextItem.name} equipped in ${slot}.`
+    );
+    return true;
+  }
+
+  unequipItem(slot: string): boolean {
+    const item = this.hero().equipment.slots[slot];
+
+    if (!item) {
+      return false;
+    }
+
+    this.heroState.update((hero) =>
+      this.syncItemAbilities({
+        ...hero,
+        equipment: {
+          slots: {
+            ...hero.equipment.slots,
+            [slot]: null
+          }
+        },
+        updatedAt: new Date().toISOString()
+      })
+    );
+
+    this.addHistory('equipment', `${item.name} removed from ${slot}.`);
+    return true;
+  }
+
+  addBackpackItem(input: BackpackItemInput): boolean {
+    if (this.hero().backpack.length >= 5) {
+      return false;
+    }
+
+    const normalized = this.normalizeBackpackInput(input);
+
+    if (!normalized) {
+      return false;
+    }
+
+    const nextItem: BackpackItem = {
+      id: `backpack-${this.createId()}`,
+      ...normalized
+    };
+
+    this.patchHero({
+      backpack: [...this.hero().backpack, nextItem]
+    });
+
+    this.addHistory('backpack', `${nextItem.name} added to the backpack.`);
+    return true;
+  }
+
+  updateBackpackItem(itemId: string, input: BackpackItemInput): boolean {
+    const currentItem = this.hero().backpack.find((candidate) => candidate.id === itemId);
+    const normalized = this.normalizeBackpackInput(input);
+
+    if (!currentItem || !normalized) {
+      return false;
+    }
+
+    this.patchHero({
+      backpack: this.hero().backpack.map((candidate) =>
+        candidate.id === itemId
+          ? {
+              ...candidate,
+              ...normalized
+            }
+          : candidate
+      )
+    });
+
+    this.addHistory('backpack', `${normalized.name} updated in the backpack.`);
+    return true;
+  }
+
+  removeBackpackItem(itemId: string): boolean {
+    const item = this.hero().backpack.find((candidate) => candidate.id === itemId);
+
+    if (!item) {
+      return false;
+    }
+
+    this.patchHero({
+      backpack: this.hero().backpack.filter((candidate) => candidate.id !== itemId)
+    });
+
+    this.addHistory('backpack', `${item.name} removed from the backpack.`);
+    return true;
   }
 
   attachSocketBonus(slot: string, bonusId: string): void {
@@ -420,5 +559,42 @@ export class HeroStoreService {
     }
 
     return `entry-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  private normalizeEquipmentInput(input: EquipmentItemInput): EquipmentItemInput | null {
+    const name = input.name.trim();
+
+    if (!name) {
+      return null;
+    }
+
+    const bonuses = Object.fromEntries(
+      Object.entries(input.bonuses ?? {}).filter(([, value]) => Boolean(value))
+    ) as EquipmentItemInput['bonuses'];
+    const grantedAbilityIds = [...new Set((input.grantedAbilityIds ?? []).filter(Boolean))];
+    const notes = input.notes?.trim() || undefined;
+
+    return {
+      name,
+      bonuses: bonuses && Object.keys(bonuses).length ? bonuses : undefined,
+      grantedAbilityIds: grantedAbilityIds ?? [],
+      notes
+    };
+  }
+
+  private normalizeBackpackInput(input: BackpackItemInput): BackpackItemInput | null {
+    const name = input.name.trim();
+
+    if (!name) {
+      return null;
+    }
+
+    const charges = input.charges ?? undefined;
+    return {
+      name,
+      kind: input.kind,
+      charges,
+      notes: input.notes?.trim() || undefined
+    };
   }
 }

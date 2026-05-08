@@ -37,6 +37,10 @@ p {
   border-top: 1px solid var(--line);
 }
 
+.equip-actions {
+  margin-top: 16px;
+}
+
 .socket-header,
 .socket-chip,
 .socket-actions {
@@ -85,6 +89,13 @@ label span {
   margin-top: 12px;
 }
 
+.button-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
 label,
 select {
   width: 100%;
@@ -124,5 +135,9 @@ button:disabled {
   .socket-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .button-row {
+    flex-direction: column;
   }
 }

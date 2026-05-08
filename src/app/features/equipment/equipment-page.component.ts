@@ -1,38 +1,56 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { EquippedItem } from '../../core/models/hero.models';
+import { EquipmentItemInput, EquippedItem } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+import { EquipmentItemDialogComponent } from './equipment-item-dialog.component';
 
 @Component({
   selector: 'app-equipment-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, EquipmentItemDialogComponent],
   templateUrl: './equipment-page.component.html',
   styleUrl: './equipment-page.component.css'
 })
 export class EquipmentPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly selectedBonusBySlot = signal<Partial<Record<string, string>>>({});
+  protected readonly editingSlot = signal<string | null>(null);
 
   protected readonly slots = computed(() =>
-    Object.entries(this.store.hero().equipment.slots).map(([slot, item]) => {
-      const attachedIds = new Set((item?.socketBonuses ?? []).map((bonus) => bonus.id));
-      const availableBonuses = this.store.socketBonusOptions().filter((bonus) => !attachedIds.has(bonus.id));
-
-      return {
-        key: slot,
-        label: slot.replace('-', ' '),
-        itemName: item?.name ?? 'Empty slot',
-        item,
-        socketBonuses: item?.socketBonuses ?? [],
-        availableBonuses,
-        summary: item
-          ? `Bonuses: ${this.buildSummary(item)}`
-          : 'Ready for a matching piece of equipment.'
-      };
-    })
+    Object.entries(this.store.hero().equipment.slots).map(([slot, item]) => ({
+      key: slot,
+      label: slot.replace('-', ' '),
+      itemName: item?.name ?? 'Empty slot',
+      item,
+      socketBonuses: item?.socketBonuses ?? [],
+      availableBonuses: this.store.socketBonusOptions().filter(
+        (bonus) => !(item?.socketBonuses ?? []).some((attached) => attached.id === bonus.id)
+      ),
+      summary: item ? `Bonuses: ${buildSummary(item)}` : 'Ready for a matching piece of equipment.'
+    }))
   );
+  protected readonly activeSlot = computed(() => this.slots().find((slot) => slot.key === this.editingSlot()) ?? null);
+
+  protected openItemDialog(slot: string): void {
+    this.editingSlot.set(slot);
+  }
+
+  protected closeItemDialog(): void {
+    this.editingSlot.set(null);
+  }
+
+  protected saveItem(input: EquipmentItemInput): void {
+    const slot = this.editingSlot();
+
+    if (slot && this.store.saveEquippedItem(slot, input)) {
+      this.closeItemDialog();
+    }
+  }
+
+  protected unequipItem(slot: string): void {
+    this.store.unequipItem(slot);
+  }
 
   protected updateSelection(slot: string, bonusId: string): void {
     this.selectedBonusBySlot.update((state) => ({ ...state, [slot]: bonusId }));
@@ -42,27 +60,25 @@ export class EquipmentPageComponent {
     const slotState = this.slots().find((entry) => entry.key === slot);
     const selectedBonusId = this.selectedBonusBySlot()[slot] ?? slotState?.availableBonuses[0]?.id;
 
-    if (!selectedBonusId) {
-      return;
+    if (selectedBonusId) {
+      this.store.attachSocketBonus(slot, selectedBonusId);
     }
-
-    this.store.attachSocketBonus(slot, selectedBonusId);
   }
 
   protected removeBonus(slot: string, bonusId: string): void {
     this.store.removeSocketBonus(slot, bonusId);
   }
+}
 
-  private buildSummary(item: EquippedItem): string {
-    const directBonuses = Object.entries(item.bonuses ?? {}).map(([key, value]) => `${key} +${value}`);
-    const socketBonuses = (item.socketBonuses ?? []).flatMap((bonus) =>
-      Object.entries(bonus.attributeBonuses ?? {}).map(([key, value]) => `${key} +${value}`)
-    );
-    const abilityBonuses = [
-      ...item.grantedAbilityIds,
-      ...(item.socketBonuses ?? []).flatMap((bonus) => bonus.grantedAbilityIds ?? [])
-    ].map((abilityId) => `ability ${abilityId}`);
+function buildSummary(item: EquippedItem): string {
+  const directBonuses = Object.entries(item.bonuses ?? {}).map(([key, value]) => `${key} +${value}`);
+  const socketBonuses = (item.socketBonuses ?? []).flatMap((bonus) =>
+    Object.entries(bonus.attributeBonuses ?? {}).map(([key, value]) => `${key} +${value}`)
+  );
+  const abilityBonuses = [
+    ...item.grantedAbilityIds,
+    ...(item.socketBonuses ?? []).flatMap((bonus) => bonus.grantedAbilityIds ?? [])
+  ].map((abilityId) => `ability ${abilityId}`);
 
-    return [...directBonuses, ...socketBonuses, ...abilityBonuses].join(', ') || 'none';
-  }
+  return [...directBonuses, ...socketBonuses, ...abilityBonuses].join(', ') || 'none';
 }

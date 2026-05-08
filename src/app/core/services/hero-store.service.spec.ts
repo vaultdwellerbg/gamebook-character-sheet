@@ -60,6 +60,27 @@ describe('HeroStoreService', () => {
     expect(activeIds).toContain('bleed');
   });
 
+  it('equips and unequips equipment items with derived stat and ability updates', () => {
+    service.saveEquippedItem('main-hand', {
+      name: 'Oak Wand',
+      bonuses: { magic: 1 },
+      grantedAbilityIds: ['heal'],
+      notes: 'A carved wand that channels minor restoration.'
+    });
+
+    expect(service.hero().equipment.slots['main-hand']?.name).toBe('Oak Wand');
+    expect(service.totalAttributes().brawn).toBe(0);
+    expect(service.totalAttributes().magic).toBe(1);
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('heal');
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('bleed');
+
+    service.unequipItem('main-hand');
+
+    expect(service.hero().equipment.slots['main-hand']).toBeNull();
+    expect(service.totalAttributes().magic).toBe(0);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+  });
+
   it('tracks the active origin of equipped and career abilities', () => {
     service.updatePath('mage');
     service.updateCareer('battle-mage');
@@ -111,6 +132,39 @@ describe('HeroStoreService', () => {
 
     expect(service.totalAttributes().brawn).toBe(1);
     expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('leech');
+  });
+
+  it('adds and removes backpack items while respecting the five-slot limit', () => {
+    expect(service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 })).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', charges: 3 })).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 })).toBeTrue();
+    expect(service.hero().backpack.length).toBe(5);
+    expect(service.backpackSlotsRemaining()).toBe(0);
+    expect(service.addBackpackItem({ name: 'Map Fragment', kind: 'quest' })).toBeFalse();
+
+    const smokeBomb = service.hero().backpack.find((item) => item.name === 'Smoke Bomb');
+    expect(smokeBomb).toBeDefined();
+
+    service.removeBackpackItem(smokeBomb!.id);
+
+    expect(service.hero().backpack.length).toBe(4);
+    expect(service.backpackSlotsRemaining()).toBe(1);
+  });
+
+  it('updates backpack item uses and notes in place', () => {
+    const existingItem = service.hero().backpack.find((item) => item.name === 'Flask of Healing');
+    expect(existingItem).toBeDefined();
+
+    const result = service.updateBackpackItem(existingItem!.id, {
+      name: 'Flask of Healing',
+      kind: 'consumable',
+      charges: 0,
+      notes: 'Spent during the last fight.'
+    });
+
+    expect(result).toBeTrue();
+    expect(service.hero().backpack.find((item) => item.id === existingItem!.id)?.charges).toBe(0);
+    expect(service.hero().backpack.find((item) => item.id === existingItem!.id)?.notes).toBe('Spent during the last fight.');
   });
 
   it('exports and imports hero JSON', () => {
