@@ -1,0 +1,4 @@
+interface:
+  display_name: "Clean TypeScript"
+  short_description: "Keep TypeScript clear and safe"
+  default_prompt: "Use $clean-typescript to improve types, generics, and TypeScript structure."
