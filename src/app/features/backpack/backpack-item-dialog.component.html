@@ -1,9 +1,18 @@
 <div class="dialog-backdrop" (click)="cancel.emit()">
-  <section class="dialog-card" (click)="$event.stopPropagation()">
+  <section
+    #dialogCard
+    class="dialog-card"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [attr.aria-labelledby]="headingId"
+    (click)="$event.stopPropagation()"
+    (keydown)="handleDialogKeydown($event)"
+  >
     <header class="dialog-header">
       <div>
         <p class="section-label">{{ item() ? 'Edit Backpack Item' : 'Add Backpack Item' }}</p>
-        <h2>Backpack Entry</h2>
+        <h2 [id]="headingId">Backpack Entry</h2>
       </div>
       <button type="button" class="ghost-button" (click)="cancel.emit()">Close</button>
     </header>
@@ -11,7 +20,7 @@
     <form [formGroup]="form" class="dialog-form" (ngSubmit)="submit()">
       <label>
         <span>Name</span>
-        <input formControlName="name" type="text" placeholder="Item name">
+        <input #nameInput formControlName="name" type="text" placeholder="Item name">
       </label>
 
       <div class="field-grid">

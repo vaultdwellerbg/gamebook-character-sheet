@@ -1,22 +1,28 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BackpackItem, BackpackItemInput } from '../../core/models/hero.models';
+import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } from '../../core/utils/dialog-accessibility';
 
 @Component({
   selector: 'app-backpack-item-dialog',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './backpack-item-dialog.component.html',
   styleUrl: './backpack-item-dialog.component.css'
 })
 export class BackpackItemDialogComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly previousFocusedElement =
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   readonly item = input<BackpackItem | null>(null);
   readonly cancel = output<void>();
   readonly saveItem = output<BackpackItemInput>();
 
+  protected readonly headingId = createDialogHeadingId('backpack-item-dialog-title');
+  protected readonly dialogCard = viewChild.required<ElementRef<HTMLElement>>('dialogCard');
+  protected readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   protected readonly form = this.fb.group({
     name: this.fb.nonNullable.control(''),
     kind: this.fb.nonNullable.control<'consumable' | 'quest' | 'misc'>('consumable'),
@@ -36,7 +42,22 @@ export class BackpackItemDialogComponent {
         },
         { emitEvent: false }
       );
+      queueMicrotask(() => focusElement(this.nameInput()?.nativeElement));
     });
+  }
+
+  ngOnDestroy(): void {
+    restoreFocus(this.previousFocusedElement);
+  }
+
+  protected handleDialogKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancel.emit();
+      return;
+    }
+
+    trapDialogFocus(event, this.dialogCard().nativeElement);
   }
 
   protected submit(): void {

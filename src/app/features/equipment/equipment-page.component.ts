@@ -1,14 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { EquipmentItemInput, EquippedItem } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+import { getControlValue } from '../../core/utils/dom-event-value';
 import { EquipmentItemDialogComponent } from './equipment-item-dialog.component';
 
 @Component({
   selector: 'app-equipment-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, EquipmentItemDialogComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, EquipmentItemDialogComponent],
   templateUrl: './equipment-page.component.html',
   styleUrl: './equipment-page.component.css'
 })
@@ -67,6 +67,14 @@ export class EquipmentPageComponent {
 
   protected removeBonus(slot: string, bonusId: string): void {
     this.store.removeSocketBonus(slot, bonusId);
+  }
+
+  protected selectedBonusId(slot: string, fallbackBonusId: string): string {
+    return this.selectedBonusBySlot()[slot] ?? fallbackBonusId;
+  }
+
+  protected updateSelectionFromEvent(slot: string, event: Event): void {
+    this.updateSelection(slot, getControlValue(event));
   }
 }
 

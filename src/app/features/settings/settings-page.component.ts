@@ -1,19 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+import { getControlValue } from '../../core/utils/dom-event-value';
 
 @Component({
   selector: 'app-settings-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.css'
 })
 export class SettingsPageComponent {
   protected readonly store = inject(HeroStoreService);
-  protected importText = '';
+  protected readonly importText = signal('');
   protected readonly message = signal('');
+
+  protected updateImportText(event: Event): void {
+    this.importText.set(getControlValue(event));
+  }
 
   protected downloadExport(): void {
     const json = this.store.exportHero();
@@ -34,12 +38,12 @@ export class SettingsPageComponent {
   }
 
   protected importFromText(): void {
-    const result = this.store.importHero(this.importText);
+    const result = this.store.importHero(this.importText());
     this.message.set(result.ok ? 'Hero JSON imported successfully.' : result.message);
   }
 
   protected clearImport(): void {
-    this.importText = '';
+    this.importText.set('');
     this.message.set('');
   }
 }

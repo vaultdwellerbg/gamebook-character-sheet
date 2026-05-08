@@ -47,11 +47,11 @@
               <label>
                 <span>Add bonus</span>
                 <select
-                  [ngModel]="selectedBonusBySlot()[slot.key] ?? slot.availableBonuses[0].id"
-                  (ngModelChange)="updateSelection(slot.key, $event)"
+                  [value]="selectedBonusId(slot.key, slot.availableBonuses[0].id)"
+                  (change)="updateSelectionFromEvent(slot.key, $event)"
                 >
                   @for (bonus of slot.availableBonuses; track bonus.id) {
-                    <option [ngValue]="bonus.id">{{ bonus.name }}</option>
+                    <option [value]="bonus.id">{{ bonus.name }}</option>
                   }
                 </select>
               </label>

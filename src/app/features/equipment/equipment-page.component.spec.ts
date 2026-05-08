@@ -100,6 +100,24 @@ describe('EquipmentPageComponent', () => {
     expect(component['activeSlot']()).toBeNull();
   });
 
+  it('updates the selected socket bonus through the DOM select and attach button', () => {
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const mainHandCard = Array.from(nativeElement.querySelectorAll('.slot-card')).find((card) =>
+      card.textContent?.includes('main hand')
+    ) as HTMLElement;
+    const bonusSelect = mainHandCard.querySelector('select') as HTMLSelectElement;
+    const attachButton = Array.from(mainHandCard.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Attach bonus')
+    ) as HTMLButtonElement;
+
+    bonusSelect.value = 'blood-mark';
+    bonusSelect.dispatchEvent(new Event('change'));
+    attachButton.click();
+    fixture.detectChanges();
+
+    expect(store.hero().equipment.slots['main-hand']?.socketBonuses?.map((bonus) => bonus.id)).toContain('blood-mark');
+  });
+
   it('uses the component actions to attach and remove socket bonuses', () => {
     component['updateSelection']('main-hand', 'blood-mark');
     component['attachSelectedBonus']('main-hand');

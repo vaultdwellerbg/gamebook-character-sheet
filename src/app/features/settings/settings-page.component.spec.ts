@@ -22,20 +22,25 @@ describe('SettingsPageComponent', () => {
   });
 
   it('shows parse error for malformed import JSON', () => {
-    component['importText'] = '{';
+    const textarea = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = '{';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
     component['importFromText']();
     fixture.detectChanges();
 
+    expect(component['importText']()).toBe('{');
     expect(component['message']()).toContain('could not be parsed');
   });
 
   it('clears import text and message', () => {
-    component['importText'] = '{"name":"hero"}';
+    component['importText'].set('{"name":"hero"}');
     component['message'].set('anything');
 
     component['clearImport']();
 
-    expect(component['importText']).toBe('');
+    expect(component['importText']()).toBe('');
     expect(component['message']()).toBe('');
   });
 

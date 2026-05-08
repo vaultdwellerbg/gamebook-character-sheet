@@ -29,7 +29,9 @@ describe('AbilitiesPageComponent', () => {
   });
 
   it('filters abilities by search term', () => {
-    component['searchTerm'].set('backstab');
+    const searchInput = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    searchInput.value = 'backstab';
+    searchInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
     const filteredIds = component['filteredAbilities']().map((ability) => ability.id);
@@ -39,7 +41,9 @@ describe('AbilitiesPageComponent', () => {
   });
 
   it('filters abilities by type', () => {
-    component['selectedType'].set('set');
+    const typeSelect = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+    typeSelect.value = 'set';
+    typeSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     const filtered = component['filteredAbilities']();

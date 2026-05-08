@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+import { getControlValue } from '../../core/utils/dom-event-value';
 
 @Component({
   selector: 'app-character-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
   templateUrl: './character-page.component.html',
   styleUrl: './character-page.component.css'
 })
@@ -18,4 +18,17 @@ export class CharacterPageComponent {
     'magic',
     'armour'
   ];
+
+  protected updatePath(event: Event): void {
+    const path = getControlValue(event);
+
+    if (path === 'traveller' || path === 'warrior' || path === 'rogue' || path === 'mage') {
+      this.store.updatePath(path);
+    }
+  }
+
+  protected updateCareer(event: Event): void {
+    const careerId = getControlValue(event);
+    this.store.updateCareer(careerId || undefined);
+  }
 }

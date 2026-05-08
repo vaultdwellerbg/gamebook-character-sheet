@@ -52,4 +52,27 @@ describe('BackpackItemDialogComponent', () => {
       notes: 'Useful for sealed doors'
     });
   });
+
+  it('marks the dialog as accessible and focuses the name input', async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('.dialog-card') as HTMLElement;
+    const heading = dialog.querySelector('h2') as HTMLElement;
+    const nameInput = fixture.nativeElement.querySelector('input[formControlName="name"]') as HTMLInputElement;
+
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
+    expect(document.activeElement).toBe(nameInput);
+  });
+
+  it('emits cancel when escape is pressed inside the dialog', () => {
+    const cancelSpy = spyOn(component['cancel'], 'emit');
+    const dialog = fixture.nativeElement.querySelector('.dialog-card') as HTMLElement;
+
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(cancelSpy).toHaveBeenCalled();
+  });
 });

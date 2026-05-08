@@ -4,7 +4,7 @@
     <div class="stack">
       <label>
         <span>Path</span>
-        <select [ngModel]="store.hero().path" (ngModelChange)="store.updatePath($event)">
+        <select [value]="store.hero().path" (change)="updatePath($event)">
           <option value="traveller">Traveller</option>
           <option value="warrior">Warrior</option>
           <option value="rogue">Rogue</option>
@@ -14,10 +14,10 @@
 
       <label>
         <span>Career</span>
-        <select [ngModel]="store.hero().careerId" (ngModelChange)="store.updateCareer($event || undefined)">
-          <option [ngValue]="undefined">No career</option>
+        <select [value]="store.hero().careerId ?? ''" (change)="updateCareer($event)">
+          <option value="">No career</option>
           @for (career of store.availableCareers(); track career.id) {
-            <option [ngValue]="career.id">{{ career.name }}</option>
+            <option [value]="career.id">{{ career.name }}</option>
           }
         </select>
       </label>

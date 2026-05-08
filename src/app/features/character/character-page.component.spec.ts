@@ -32,7 +32,9 @@ describe('CharacterPageComponent', () => {
   });
 
   it('shows path-specific careers after choosing warrior', () => {
-    store.updatePath('warrior');
+    const pathSelect = fixture.nativeElement.querySelectorAll('select')[0] as HTMLSelectElement;
+    pathSelect.value = 'warrior';
+    pathSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     const careerSelect = fixture.nativeElement.querySelectorAll('select')[1] as HTMLSelectElement;
@@ -40,6 +42,19 @@ describe('CharacterPageComponent', () => {
 
     expect(optionValues).toContain('Shield Knight');
     expect(optionValues).not.toContain('Thief');
+  });
+
+  it('clears the selected career through the DOM select', () => {
+    store.updatePath('mage');
+    store.updateCareer('battle-mage');
+    fixture.detectChanges();
+
+    const careerSelect = fixture.nativeElement.querySelectorAll('select')[1] as HTMLSelectElement;
+    careerSelect.value = '';
+    careerSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(store.hero().careerId).toBeUndefined();
   });
 
   it('updates attributes through store actions', () => {

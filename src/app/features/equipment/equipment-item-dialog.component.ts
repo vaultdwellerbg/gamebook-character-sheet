@@ -1,12 +1,25 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { EquipmentItemInput, EquippedItem } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } from '../../core/utils/dialog-accessibility';
+import { getControlValue } from '../../core/utils/dom-event-value';
 
 @Component({
   selector: 'app-equipment-item-dialog',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './equipment-item-dialog.component.html',
   styleUrl: './equipment-item-dialog.component.css'
@@ -14,12 +27,17 @@ import { HeroStoreService } from '../../core/services/hero-store.service';
 export class EquipmentItemDialogComponent {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(HeroStoreService);
+  private readonly previousFocusedElement =
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   readonly slotLabel = input.required<string>();
   readonly item = input<EquippedItem | null>(null);
   readonly cancel = output<void>();
   readonly saveItem = output<EquipmentItemInput>();
 
+  protected readonly headingId = createDialogHeadingId('equipment-item-dialog-title');
+  protected readonly dialogCard = viewChild.required<ElementRef<HTMLElement>>('dialogCard');
+  protected readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   protected readonly abilitySearch = signal('');
   protected readonly abilities = computed(() => [...this.store.abilities()].sort((left, right) => left.name.localeCompare(right.name)));
   protected readonly abilitySuggestions = computed(() => {
@@ -56,7 +74,26 @@ export class EquipmentItemDialogComponent {
         notes: item?.notes ?? ''
       }, { emitEvent: false });
       this.abilitySearch.set('');
+      queueMicrotask(() => focusElement(this.nameInput()?.nativeElement));
     });
+  }
+
+  ngOnDestroy(): void {
+    restoreFocus(this.previousFocusedElement);
+  }
+
+  protected updateAbilitySearch(event: Event): void {
+    this.abilitySearch.set(getControlValue(event));
+  }
+
+  protected handleDialogKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancel.emit();
+      return;
+    }
+
+    trapDialogFocus(event, this.dialogCard().nativeElement);
   }
 
   protected addAbility(abilityId: string): void {

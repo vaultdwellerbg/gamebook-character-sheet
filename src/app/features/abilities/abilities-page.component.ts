@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbilityType, ActiveAbilityOrigin } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+import { getControlValue } from '../../core/utils/dom-event-value';
 
 const ABILITY_TYPE_FILTERS: ReadonlyArray<{ value: 'all' | AbilityType; label: string }> = [
   { value: 'all', label: 'All types' },
@@ -14,10 +14,12 @@ const ABILITY_TYPE_FILTERS: ReadonlyArray<{ value: 'all' | AbilityType; label: s
   { value: 'unknown', label: 'Unknown' }
 ];
 
+type AbilityTypeFilter = (typeof ABILITY_TYPE_FILTERS)[number]['value'];
+
 @Component({
   selector: 'app-abilities-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
   templateUrl: './abilities-page.component.html',
   styleUrl: './abilities-page.component.css'
 })
@@ -25,7 +27,7 @@ export class AbilitiesPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly abilityTypeFilters = ABILITY_TYPE_FILTERS;
   protected readonly searchTerm = signal('');
-  protected readonly selectedType = signal<'all' | AbilityType>('all');
+  protected readonly selectedType = signal<AbilityTypeFilter>('all');
   protected readonly filteredAbilities = computed(() => {
     const query = this.searchTerm().trim().toLowerCase();
     const selectedType = this.selectedType();
@@ -48,6 +50,18 @@ export class AbilitiesPageComponent {
       return matchesSearch && matchesType;
     });
   });
+
+  protected updateSearchTerm(event: Event): void {
+    this.searchTerm.set(getControlValue(event));
+  }
+
+  protected updateSelectedType(event: Event): void {
+    const nextType = getControlValue(event);
+
+    if (ABILITY_TYPE_FILTERS.some((filter) => filter.value === nextType)) {
+      this.selectedType.set(nextType as AbilityTypeFilter);
+    }
+  }
 
   protected describeOrigin(origin: ActiveAbilityOrigin): string {
     if (origin.kind === 'career') {

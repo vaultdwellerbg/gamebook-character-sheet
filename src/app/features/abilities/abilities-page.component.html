@@ -2,13 +2,13 @@
   <article class="card card-wide">
     <p class="section-label">Browse Glossary</p>
     <div class="toolbar">
-      <input [(ngModel)]="searchTerm" type="search" placeholder="Search abilities or linked rules">
+      <input [value]="searchTerm()" type="search" placeholder="Search abilities or linked rules" (input)="updateSearchTerm($event)">
       <p>{{ filteredAbilities().length }} abilities shown</p>
     </div>
     <div class="filter-grid">
       <label>
         <span class="filter-label">Type</span>
-        <select [(ngModel)]="selectedType">
+        <select [value]="selectedType()" (change)="updateSelectedType($event)">
           @for (filter of abilityTypeFilters; track filter.value) {
             <option [value]="filter.value">{{ filter.label }}</option>
           }

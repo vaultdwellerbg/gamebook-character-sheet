@@ -1,19 +1,41 @@
 import { Routes } from '@angular/router';
-import { AbilitiesPageComponent } from './features/abilities/abilities-page.component';
-import { BackpackPageComponent } from './features/backpack/backpack-page.component';
-import { CharacterPageComponent } from './features/character/character-page.component';
-import { DashboardPageComponent } from './features/dashboard/dashboard-page.component';
-import { EquipmentPageComponent } from './features/equipment/equipment-page.component';
-import { HistoryPageComponent } from './features/history/history-page.component';
-import { SettingsPageComponent } from './features/settings/settings-page.component';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', component: DashboardPageComponent, title: 'Dashboard' },
-  { path: 'character', component: CharacterPageComponent, title: 'Character' },
-  { path: 'equipment', component: EquipmentPageComponent, title: 'Equipment' },
-  { path: 'backpack', component: BackpackPageComponent, title: 'Backpack' },
-  { path: 'abilities', component: AbilitiesPageComponent, title: 'Abilities' },
-  { path: 'history', component: HistoryPageComponent, title: 'History' },
-  { path: 'settings', component: SettingsPageComponent, title: 'Settings' },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./features/dashboard/dashboard-page.component').then((m) => m.DashboardPageComponent),
+    title: 'Dashboard'
+  },
+  {
+    path: 'character',
+    loadComponent: () => import('./features/character/character-page.component').then((m) => m.CharacterPageComponent),
+    title: 'Character'
+  },
+  {
+    path: 'equipment',
+    loadComponent: () => import('./features/equipment/equipment-page.component').then((m) => m.EquipmentPageComponent),
+    title: 'Equipment'
+  },
+  {
+    path: 'backpack',
+    loadComponent: () => import('./features/backpack/backpack-page.component').then((m) => m.BackpackPageComponent),
+    title: 'Backpack'
+  },
+  {
+    path: 'abilities',
+    loadComponent: () => import('./features/abilities/abilities-page.component').then((m) => m.AbilitiesPageComponent),
+    title: 'Abilities'
+  },
+  {
+    path: 'history',
+    loadComponent: () => import('./features/history/history-page.component').then((m) => m.HistoryPageComponent),
+    title: 'History'
+  },
+  {
+    path: 'settings',
+    loadComponent: () => import('./features/settings/settings-page.component').then((m) => m.SettingsPageComponent),
+    title: 'Settings'
+  },
   { path: '**', redirectTo: '' }
 ];
