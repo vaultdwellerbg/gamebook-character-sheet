@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "CHROME_BIN=/usr/bin/chromium-browser ng test",
-    "test:coverage": "CHROME_BIN=/usr/bin/chromium-browser ng test --watch=false --browsers=ChromeHeadless --code-coverage"
+    "test:coverage": "CHROME_BIN=/usr/bin/chromium-browser ng test --watch=false --browsers=ChromeHeadless --code-coverage",
+    "test:e2e": "npm run build && vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "@angular/animations": "^20.3.1",
@@ -26,12 +27,15 @@
     "@angular/cli": "^20.3.1",
     "@angular/compiler-cli": "^20.3.1",
     "@types/jasmine": "^6.0.0",
+    "@vitest/browser": "^3.2.4",
     "jasmine-core": "^6.2.0",
     "karma": "^6.4.4",
     "karma-chrome-launcher": "^3.2.0",
     "karma-coverage": "^2.2.1",
     "karma-jasmine": "^5.1.0",
     "karma-jasmine-html-reporter": "^2.2.0",
-    "typescript": "^5.9.3"
+    "playwright": "^1.60.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
   }
 }

@@ -19,8 +19,21 @@
         <p>{{ slot.detail }}</p>
         @if (slot.itemId) {
           <div class="button-stack">
-            <button type="button" (click)="openEditDialog(slot.itemId)">Edit</button>
-            <button type="button" class="ghost-button" (click)="removeItem(slot.itemId)">Remove</button>
+            <button
+              type="button"
+              [attr.aria-label]="'Edit backpack item ' + slot.name"
+              (click)="openEditDialog(slot.itemId)"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              class="ghost-button"
+              [attr.aria-label]="'Remove backpack item ' + slot.name"
+              (click)="removeItem(slot.itemId)"
+            >
+              Remove
+            </button>
           </div>
         }
       </article>

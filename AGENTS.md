@@ -125,6 +125,12 @@ Answer direct questions directly when possible. Example: `npm test`, not `The co
 
 For review, debugging, or analysis outputs, use: findings with references, conclusion, approach. Mention caveats and unverified risks.
 
+## General Instructions
+
+- Always run unit tests via `test` script before making a change.
+- Always run unit tests coverage via `test:coverage` script before making a change.
+- Always run end to end tests via `test:e2e` script before making a change.
+
 ## Angular Instructions
 
 - Prefer Angular's built-in control flow syntax in templates.

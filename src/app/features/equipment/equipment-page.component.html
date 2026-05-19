@@ -6,11 +6,20 @@
       <p>{{ slot.summary }}</p>
       <div class="equip-actions">
         <div class="button-row">
-          <button type="button" (click)="openItemDialog(slot.key)">
+          <button
+            type="button"
+            [attr.aria-label]="slot.item ? 'Edit item in ' + slot.label : 'Add item to ' + slot.label"
+            (click)="openItemDialog(slot.key)"
+          >
             {{ slot.item ? 'Edit item' : 'Add item' }}
           </button>
           @if (slot.item) {
-            <button type="button" class="ghost-button" (click)="unequipItem(slot.key)">
+            <button
+              type="button"
+              class="ghost-button"
+              [attr.aria-label]="'Unequip item from ' + slot.label"
+              (click)="unequipItem(slot.key)"
+            >
               Unequip
             </button>
           }
@@ -32,7 +41,12 @@
                     <strong>{{ bonus.name }}</strong>
                     <small>{{ bonus.kind }}</small>
                   </div>
-                  <button type="button" class="ghost-button" (click)="removeBonus(slot.key, bonus.id)">
+                  <button
+                    type="button"
+                    class="ghost-button"
+                    [attr.aria-label]="'Remove ' + bonus.name + ' from ' + slot.label"
+                    (click)="removeBonus(slot.key, bonus.id)"
+                  >
                     Remove
                   </button>
                 </article>
@@ -47,6 +61,7 @@
               <label>
                 <span>Add bonus</span>
                 <select
+                  [attr.aria-label]="'Add bonus to ' + slot.label"
                   [value]="selectedBonusId(slot.key, slot.availableBonuses[0].id)"
                   (change)="updateSelectionFromEvent(slot.key, $event)"
                 >
@@ -57,6 +72,7 @@
               </label>
               <button
                 type="button"
+                [attr.aria-label]="'Attach bonus to ' + slot.label"
                 (click)="attachSelectedBonus(slot.key)"
                 [disabled]="slot.socketBonuses.length >= 3"
               >
