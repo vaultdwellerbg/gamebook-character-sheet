@@ -4,7 +4,7 @@ import { AbilityType, ActiveAbilityOrigin } from '../../core/models/hero.models'
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
 
-const ABILITY_TYPE_FILTERS: ReadonlyArray<{ value: 'all' | AbilityType; label: string }> = [
+const ABILITY_TYPE_FILTERS: readonly { value: 'all' | AbilityType; label: string }[] = [
   { value: 'all', label: 'All types' },
   { value: 'mo', label: 'Modifier' },
   { value: 'co', label: 'Combat' },

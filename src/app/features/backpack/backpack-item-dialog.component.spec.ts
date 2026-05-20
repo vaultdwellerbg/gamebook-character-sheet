@@ -68,7 +68,7 @@ describe('BackpackItemDialogComponent', () => {
   });
 
   it('emits cancel when escape is pressed inside the dialog', () => {
-    const cancelSpy = spyOn(component['cancel'], 'emit');
+    const cancelSpy = spyOn(component['dialogCancel'], 'emit');
     const dialog = fixture.nativeElement.querySelector('.dialog-card') as HTMLElement;
 
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, OnDestroy, output, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BackpackItem, BackpackItemInput } from '../../core/models/hero.models';
 import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } from '../../core/utils/dialog-accessibility';
@@ -11,13 +11,13 @@ import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } fr
   templateUrl: './backpack-item-dialog.component.html',
   styleUrl: './backpack-item-dialog.component.css'
 })
-export class BackpackItemDialogComponent {
+export class BackpackItemDialogComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly previousFocusedElement =
     typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   readonly item = input<BackpackItem | null>(null);
-  readonly cancel = output<void>();
+  readonly dialogCancel = output<void>();
   readonly saveItem = output<BackpackItemInput>();
 
   protected readonly headingId = createDialogHeadingId('backpack-item-dialog-title');
@@ -53,11 +53,15 @@ export class BackpackItemDialogComponent {
   protected handleDialogKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
-      this.cancel.emit();
+      this.requestCancel();
       return;
     }
 
     trapDialogFocus(event, this.dialogCard().nativeElement);
+  }
+
+  protected requestCancel(): void {
+    this.dialogCancel.emit();
   }
 
   protected submit(): void {

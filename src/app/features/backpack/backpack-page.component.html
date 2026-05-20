@@ -44,7 +44,7 @@
 @if (isAddingItem() || editingItem()) {
   <app-backpack-item-dialog
     [item]="editingItem()"
-    (cancel)="closeDialog()"
+    (dialogCancel)="closeDialog()"
     (saveItem)="saveItem($event)"
   />
 }

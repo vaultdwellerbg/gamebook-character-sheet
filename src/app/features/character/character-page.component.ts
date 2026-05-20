@@ -12,7 +12,7 @@ import { getControlValue } from '../../core/utils/dom-event-value';
 })
 export class CharacterPageComponent {
   protected readonly store = inject(HeroStoreService);
-  protected readonly attributeKeys: Array<'speed' | 'brawn' | 'magic' | 'armour'> = [
+  protected readonly attributeKeys: ('speed' | 'brawn' | 'magic' | 'armour')[] = [
     'speed',
     'brawn',
     'magic',

@@ -127,9 +127,11 @@ For review, debugging, or analysis outputs, use: findings with references, concl
 
 ## General Instructions
 
-- Always run unit tests via `test` script before making a change.
-- Always run unit tests coverage via `test:coverage` script before making a change.
-- Always run end to end tests via `test:e2e` script before making a change.
+When making changes, always validate by running the scripts:
+- `lint` 
+- `test`
+- `test:coverage`
+- `test:e2e`
 
 ## Angular Instructions
 

@@ -92,7 +92,7 @@
   <app-equipment-item-dialog
     [slotLabel]="slot.label"
     [item]="slot.item"
-    (cancel)="closeItemDialog()"
+    (dialogCancel)="closeItemDialog()"
     (saveItem)="saveItem($event)"
   />
 }

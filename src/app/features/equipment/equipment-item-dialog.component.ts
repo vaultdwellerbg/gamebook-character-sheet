@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   input,
+  OnDestroy,
   output,
   signal,
   viewChild
@@ -24,7 +25,7 @@ import { getControlValue } from '../../core/utils/dom-event-value';
   templateUrl: './equipment-item-dialog.component.html',
   styleUrl: './equipment-item-dialog.component.css'
 })
-export class EquipmentItemDialogComponent {
+export class EquipmentItemDialogComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(HeroStoreService);
   private readonly previousFocusedElement =
@@ -32,7 +33,7 @@ export class EquipmentItemDialogComponent {
 
   readonly slotLabel = input.required<string>();
   readonly item = input<EquippedItem | null>(null);
-  readonly cancel = output<void>();
+  readonly dialogCancel = output<void>();
   readonly saveItem = output<EquipmentItemInput>();
 
   protected readonly headingId = createDialogHeadingId('equipment-item-dialog-title');
@@ -89,11 +90,15 @@ export class EquipmentItemDialogComponent {
   protected handleDialogKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
-      this.cancel.emit();
+      this.requestCancel();
       return;
     }
 
     trapDialogFocus(event, this.dialogCard().nativeElement);
+  }
+
+  protected requestCancel(): void {
+    this.dialogCancel.emit();
   }
 
   protected addAbility(abilityId: string): void {
