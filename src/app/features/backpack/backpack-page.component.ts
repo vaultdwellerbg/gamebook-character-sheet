@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { BackpackItemInput } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
@@ -7,7 +7,7 @@ import { BackpackItemDialogComponent } from './backpack-item-dialog.component';
 @Component({
   selector: 'app-backpack-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, BackpackItemDialogComponent],
+  imports: [BackpackItemDialogComponent],
   templateUrl: './backpack-page.component.html',
   styleUrl: './backpack-page.component.css'
 })

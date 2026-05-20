@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, OnDestroy, output, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BackpackItem, BackpackItemInput } from '../../core/models/hero.models';
@@ -7,7 +7,7 @@ import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } fr
 @Component({
   selector: 'app-backpack-item-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './backpack-item-dialog.component.html',
   styleUrl: './backpack-item-dialog.component.css'
 })

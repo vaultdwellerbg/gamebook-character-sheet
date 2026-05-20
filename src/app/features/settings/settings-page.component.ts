@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
@@ -6,7 +6,7 @@ import { getControlValue } from '../../core/utils/dom-event-value';
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.css'
 })

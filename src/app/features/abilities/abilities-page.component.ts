@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbilityType, ActiveAbilityOrigin } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
@@ -19,7 +19,7 @@ type AbilityTypeFilter = (typeof ABILITY_TYPE_FILTERS)[number]['value'];
 @Component({
   selector: 'app-abilities-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './abilities-page.component.html',
   styleUrl: './abilities-page.component.css'
 })

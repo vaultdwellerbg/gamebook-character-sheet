@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,7 +21,7 @@ import { getControlValue } from '../../core/utils/dom-event-value';
 @Component({
   selector: 'app-equipment-item-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './equipment-item-dialog.component.html',
   styleUrl: './equipment-item-dialog.component.css'
 })

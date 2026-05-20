@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { EquipmentItemInput, EquippedItem } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
@@ -8,7 +8,7 @@ import { EquipmentItemDialogComponent } from './equipment-item-dialog.component'
 @Component({
   selector: 'app-equipment-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, EquipmentItemDialogComponent],
+  imports: [EquipmentItemDialogComponent],
   templateUrl: './equipment-page.component.html',
   styleUrl: './equipment-page.component.css'
 })
