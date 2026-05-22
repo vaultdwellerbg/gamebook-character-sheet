@@ -42,7 +42,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 5. Manage backpack items with a visible five-slot limit.
 6. Update health, armour, gold, and attributes quickly during combat or story events.
 7. View all active special abilities from both career and equipped items in one place.
-8. Read ability details, requirements, usage limits, and related glossary references.
+8. Read ability details, usage limits, and related glossary references.
 9. Save progress automatically and resume later.
 
 ## MVP Features
@@ -299,7 +299,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Active abilities are computed from the selected career, equipped items, active set bonuses, and item socket bonuses
 - Changing career removes the previous career's abilities and applies the new pair automatically
 - The sheet always shows path and current career together at the top
-- Ability detail cards surface requirements and linked glossary references
+- Ability detail cards surface usage limits and linked glossary references
 - Set abilities only activate when all required items in the set are equipped
 - Equipment can hold up to three special item bonuses such as runes, glyphs, or dyes
 
@@ -363,7 +363,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Item-granted abilities below
 - Active set abilities in a separate section
 - Searchable glossary list with detail panels
-- Visual indicators for requirements and once-per-combat usage
+- Visual indicators for once-per-combat usage
 
 ## Development Phases
 
@@ -386,7 +386,7 @@ Because of that, the app should treat ability entries as structured data rather 
 ### Phase 3
 
 - Add support for item socket bonuses such as runes, glyphs, and dyes
-- Add glossary search and advanced filtering by ability type and requirements
+- Add glossary search and filtering by ability type
 - Add multiple save slots
 
 ### Phase 4
