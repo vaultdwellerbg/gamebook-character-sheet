@@ -252,14 +252,7 @@ export interface CareerDefinition {
 
 export interface HistoryEntry {
   id: string;
-  type:
-    | 'attribute'
-    | 'gold'
-    | 'equipment'
-    | 'backpack'
-    | 'path'
-    | 'career'
-    | 'ability';
+  type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'path' | 'career' | 'ability';
   message: string;
   createdAt: string;
 }

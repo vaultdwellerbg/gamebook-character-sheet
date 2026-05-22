@@ -129,6 +129,7 @@ For review, debugging, or analysis outputs, use: findings with references, concl
 
 When making changes, always validate by running the scripts:
 - `lint` 
+- `format:check`
 - `test`
 - `test:coverage`
 - `test:e2e`

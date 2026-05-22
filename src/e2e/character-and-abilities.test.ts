@@ -1,5 +1,10 @@
 import { test } from 'vitest';
-import { expectBannerToContain, expectTextMissing, expectTextVisible, openApp } from './playwright-harness';
+import {
+  expectBannerToContain,
+  expectTextMissing,
+  expectTextVisible,
+  openApp
+} from './playwright-harness';
 
 test('changing path and career updates the shell and active abilities', async () => {
   const page = await openApp('/character');

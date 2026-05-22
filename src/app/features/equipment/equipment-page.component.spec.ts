@@ -115,7 +115,9 @@ describe('EquipmentPageComponent', () => {
     attachButton.click();
     fixture.detectChanges();
 
-    expect(store.hero().equipment.slots['main-hand']?.socketBonuses?.map((bonus) => bonus.id)).toContain('blood-mark');
+    expect(
+      store.hero().equipment.slots['main-hand']?.socketBonuses?.map((bonus) => bonus.id)
+    ).toContain('blood-mark');
   });
 
   it('uses the component actions to attach and remove socket bonuses', () => {
@@ -123,11 +125,15 @@ describe('EquipmentPageComponent', () => {
     component['attachSelectedBonus']('main-hand');
     fixture.detectChanges();
 
-    expect(store.hero().equipment.slots['main-hand']?.socketBonuses?.map((bonus) => bonus.id)).toContain('blood-mark');
+    expect(
+      store.hero().equipment.slots['main-hand']?.socketBonuses?.map((bonus) => bonus.id)
+    ).toContain('blood-mark');
 
     component['removeBonus']('main-hand', 'blood-mark');
     fixture.detectChanges();
 
-    expect(store.hero().equipment.slots['main-hand']?.socketBonuses?.map((bonus) => bonus.id)).not.toContain('blood-mark');
+    expect(
+      store.hero().equipment.slots['main-hand']?.socketBonuses?.map((bonus) => bonus.id)
+    ).not.toContain('blood-mark');
   });
 });

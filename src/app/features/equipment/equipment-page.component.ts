@@ -1,4 +1,3 @@
-
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { EquipmentItemInput, EquippedItem } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
@@ -24,13 +23,17 @@ export class EquipmentPageComponent {
       itemName: item?.name ?? 'Empty slot',
       item,
       socketBonuses: item?.socketBonuses ?? [],
-      availableBonuses: this.store.socketBonusOptions().filter(
-        (bonus) => !(item?.socketBonuses ?? []).some((attached) => attached.id === bonus.id)
-      ),
+      availableBonuses: this.store
+        .socketBonusOptions()
+        .filter(
+          (bonus) => !(item?.socketBonuses ?? []).some((attached) => attached.id === bonus.id)
+        ),
       summary: item ? `Bonuses: ${buildSummary(item)}` : 'Ready for a matching piece of equipment.'
     }))
   );
-  protected readonly activeSlot = computed(() => this.slots().find((slot) => slot.key === this.editingSlot()) ?? null);
+  protected readonly activeSlot = computed(
+    () => this.slots().find((slot) => slot.key === this.editingSlot()) ?? null
+  );
 
   protected openItemDialog(slot: string): void {
     this.editingSlot.set(slot);
@@ -79,7 +82,9 @@ export class EquipmentPageComponent {
 }
 
 function buildSummary(item: EquippedItem): string {
-  const directBonuses = Object.entries(item.bonuses ?? {}).map(([key, value]) => `${key} +${value}`);
+  const directBonuses = Object.entries(item.bonuses ?? {}).map(
+    ([key, value]) => `${key} +${value}`
+  );
   const socketBonuses = (item.socketBonuses ?? []).flatMap((bonus) =>
     Object.entries(bonus.attributeBonuses ?? {}).map(([key, value]) => `${key} +${value}`)
   );

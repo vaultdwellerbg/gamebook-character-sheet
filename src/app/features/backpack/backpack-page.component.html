@@ -5,7 +5,11 @@
     <p>{{ store.backpackSlotsRemaining() }} slots remaining</p>
 
     <div class="add-panel">
-      <button type="button" (click)="openAddDialog()" [disabled]="store.backpackSlotsRemaining() === 0">
+      <button
+        type="button"
+        (click)="openAddDialog()"
+        [disabled]="store.backpackSlotsRemaining() === 0"
+      >
         Add to backpack
       </button>
     </div>

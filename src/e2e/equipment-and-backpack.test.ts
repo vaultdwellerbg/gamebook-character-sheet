@@ -79,7 +79,9 @@ test('backpack capacity stops at five items and disables further adds', async ()
 
   await expectTextVisible('5/5 slots used');
   await expectTextVisible('0 slots remaining');
-  await expect.poll(async () => await page.getByRole('button', { name: 'Add to backpack' }).isDisabled()).toBe(true);
+  await expect
+    .poll(async () => await page.getByRole('button', { name: 'Add to backpack' }).isDisabled())
+    .toBe(true);
 });
 
 async function addBackpackItem(name: string, uses: string): Promise<void> {

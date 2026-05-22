@@ -1,4 +1,3 @@
-
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';

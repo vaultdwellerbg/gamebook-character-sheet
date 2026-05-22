@@ -36,6 +36,8 @@ describe('DashboardPageComponent', () => {
     healButton.click();
     fixture.detectChanges();
 
-    expect(store.hero().attributes.health.current).toBe(Math.min(before + 4, store.hero().attributes.health.max));
+    expect(store.hero().attributes.health.current).toBe(
+      Math.min(before + 4, store.hero().attributes.health.max)
+    );
   });
 });

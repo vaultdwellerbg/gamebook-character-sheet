@@ -28,7 +28,10 @@ export function restoreFocus(element: HTMLElement | null | undefined): void {
   });
 }
 
-export function trapDialogFocus(event: KeyboardEvent, container: HTMLElement | null | undefined): void {
+export function trapDialogFocus(
+  event: KeyboardEvent,
+  container: HTMLElement | null | undefined
+): void {
   if (event.key !== 'Tab' || !container) {
     return;
   }

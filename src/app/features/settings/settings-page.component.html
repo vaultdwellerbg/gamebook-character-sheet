@@ -14,7 +14,12 @@
   <article class="card">
     <p class="section-label">Import</p>
     <p>Paste a previously exported hero JSON payload, then import it into the current save slot.</p>
-    <textarea [value]="importText()" rows="9" placeholder="Paste hero JSON here" (input)="updateImportText($event)"></textarea>
+    <textarea
+      [value]="importText()"
+      rows="9"
+      placeholder="Paste hero JSON here"
+      (input)="updateImportText($event)"
+    ></textarea>
     <div class="button-row">
       <button type="button" (click)="importFromText()">Import JSON</button>
       <button type="button" class="secondary" (click)="clearImport()">Clear</button>

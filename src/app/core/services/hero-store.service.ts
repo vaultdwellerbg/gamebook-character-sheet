@@ -77,11 +77,9 @@ export class HeroStoreService {
     const currentCareer = this.currentCareer();
 
     if (currentCareer) {
-      this.addAbilityOrigins(
-        currentCareer.abilityIds,
-        originMap,
-        [{ kind: 'career', sourceId: currentCareer.id, sourceName: currentCareer.name }]
-      );
+      this.addAbilityOrigins(currentCareer.abilityIds, originMap, [
+        { kind: 'career', sourceId: currentCareer.id, sourceName: currentCareer.name }
+      ]);
     }
 
     Object.values(this.hero().equipment.slots).forEach((item) => {
@@ -172,7 +170,10 @@ export class HeroStoreService {
   adjustGold(amount: number): void {
     const nextValue = Math.max(0, this.hero().gold + amount);
     this.patchHero({ gold: nextValue });
-    this.addHistory('gold', `Gold ${amount >= 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}.`);
+    this.addHistory(
+      'gold',
+      `Gold ${amount >= 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}.`
+    );
   }
 
   adjustAttribute(attribute: 'speed' | 'brawn' | 'magic' | 'armour', amount: number): void {
@@ -185,7 +186,10 @@ export class HeroStoreService {
       updatedAt: new Date().toISOString()
     }));
 
-    this.addHistory('attribute', `${attribute} ${amount >= 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}.`);
+    this.addHistory(
+      'attribute',
+      `${attribute} ${amount >= 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}.`
+    );
   }
 
   adjustHealth(amount: number): void {
@@ -195,13 +199,19 @@ export class HeroStoreService {
         ...hero.attributes,
         health: {
           ...hero.attributes.health,
-          current: Math.max(0, Math.min(hero.attributes.health.max, hero.attributes.health.current + amount))
+          current: Math.max(
+            0,
+            Math.min(hero.attributes.health.max, hero.attributes.health.current + amount)
+          )
         }
       },
       updatedAt: new Date().toISOString()
     }));
 
-    this.addHistory('attribute', `Health ${amount >= 0 ? 'recovered' : 'lost'} by ${Math.abs(amount)}.`);
+    this.addHistory(
+      'attribute',
+      `Health ${amount >= 0 ? 'recovered' : 'lost'} by ${Math.abs(amount)}.`
+    );
   }
 
   saveEquippedItem(slot: string, input: EquipmentItemInput): boolean {
@@ -341,7 +351,10 @@ export class HeroStoreService {
 
     const existingBonuses = item.socketBonuses ?? [];
 
-    if (existingBonuses.length >= 3 || existingBonuses.some((candidate) => candidate.id === bonus.id)) {
+    if (
+      existingBonuses.length >= 3 ||
+      existingBonuses.some((candidate) => candidate.id === bonus.id)
+    ) {
       return;
     }
 
@@ -394,7 +407,9 @@ export class HeroStoreService {
             ...hero.equipment.slots,
             [slot]: {
               ...target,
-              socketBonuses: (target.socketBonuses ?? []).filter((candidate) => candidate.id !== bonusId)
+              socketBonuses: (target.socketBonuses ?? []).filter(
+                (candidate) => candidate.id !== bonusId
+              )
             }
           }
         },
@@ -542,7 +557,13 @@ export class HeroStoreService {
   }
 
   private isValidHeroSheet(value: Partial<HeroSheet> | null | undefined): value is HeroSheet {
-    return !!value && typeof value === 'object' && typeof value.name === 'string' && !!value.attributes && Array.isArray(value.backpack);
+    return (
+      !!value &&
+      typeof value === 'object' &&
+      typeof value.name === 'string' &&
+      !!value.attributes &&
+      Array.isArray(value.backpack)
+    );
   }
 
   private getStorage(): Storage | null {
@@ -554,7 +575,11 @@ export class HeroStoreService {
   }
 
   private createId(): string {
-    if (typeof globalThis !== 'undefined' && 'crypto' in globalThis && 'randomUUID' in globalThis.crypto) {
+    if (
+      typeof globalThis !== 'undefined' &&
+      'crypto' in globalThis &&
+      'randomUUID' in globalThis.crypto
+    ) {
       return globalThis.crypto.randomUUID();
     }
 

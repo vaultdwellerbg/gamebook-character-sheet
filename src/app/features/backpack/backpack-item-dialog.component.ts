@@ -1,8 +1,22 @@
-
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, OnDestroy, output, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  output,
+  viewChild
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BackpackItem, BackpackItemInput } from '../../core/models/hero.models';
-import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } from '../../core/utils/dialog-accessibility';
+import {
+  createDialogHeadingId,
+  focusElement,
+  restoreFocus,
+  trapDialogFocus
+} from '../../core/utils/dialog-accessibility';
 
 @Component({
   selector: 'app-backpack-item-dialog',
@@ -14,7 +28,9 @@ import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } fr
 export class BackpackItemDialogComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly previousFocusedElement =
-    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
 
   readonly item = input<BackpackItem | null>(null);
   readonly dialogCancel = output<void>();

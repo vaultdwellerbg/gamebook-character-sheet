@@ -1,8 +1,15 @@
-import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } from './dialog-accessibility';
+import {
+  createDialogHeadingId,
+  focusElement,
+  restoreFocus,
+  trapDialogFocus
+} from './dialog-accessibility';
 
 describe('dialog-accessibility helpers', () => {
   afterEach(() => {
-    document.querySelectorAll('[data-dialog-test-root="true"]').forEach((element) => element.remove());
+    document
+      .querySelectorAll('[data-dialog-test-root="true"]')
+      .forEach((element) => element.remove());
   });
 
   function createTestRoot(): HTMLDivElement {

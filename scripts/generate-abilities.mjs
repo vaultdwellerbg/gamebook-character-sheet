@@ -56,8 +56,13 @@ function isEntryStart(line) {
 }
 
 function parseEntry(rawEntry) {
-  const compact = rawEntry.replace(/^[-•]\s*/, '').replace(/\s+/g, ' ').trim();
-  const match = compact.match(/^(?<name>.+?)\s*\((?<type>mo|co|pa|sp|co \+ pa|-)\):\s*(?<text>.+)$/);
+  const compact = rawEntry
+    .replace(/^[-•]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const match = compact.match(
+    /^(?<name>.+?)\s*\((?<type>mo|co|pa|sp|co \+ pa|-)\):\s*(?<text>.+)$/
+  );
 
   if (!match?.groups) {
     throw new Error(`Unable to parse entry: ${rawEntry}`);
@@ -101,9 +106,12 @@ function extractRequirements(text) {
 }
 
 function extractUsageLimit(text) {
-  const match = text.match(/((?:This ability|You|Each charm|Blind|Blink|Cleave|Charge|[A-Z][^.]+?)\s+can only be used once per combat\.?)/i)
-    ?? text.match(/((?:[A-Z][^.]+?)\s+may only use [^.]+ once per combat\.?)/i)
-    ?? text.match(/((?:[A-Z][^.]+?)\s+once per combat\.?)/i);
+  const match =
+    text.match(
+      /((?:This ability|You|Each charm|Blind|Blink|Cleave|Charge|[A-Z][^.]+?)\s+can only be used once per combat\.?)/i
+    ) ??
+    text.match(/((?:[A-Z][^.]+?)\s+may only use [^.]+ once per combat\.?)/i) ??
+    text.match(/((?:[A-Z][^.]+?)\s+once per combat\.?)/i);
 
   return match ? tidySentence(match[1]) : undefined;
 }
@@ -118,8 +126,12 @@ function extractLinkedAbilities(text) {
 }
 
 function createSummary(text) {
-  const withoutLeadingRequirement = text.replace(/^\((?:requires?|requirement)(?::)?\s*[^()]+\)\s*/i, '');
-  const firstSentence = withoutLeadingRequirement.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? withoutLeadingRequirement;
+  const withoutLeadingRequirement = text.replace(
+    /^\((?:requires?|requirement)(?::)?\s*[^()]+\)\s*/i,
+    ''
+  );
+  const firstSentence =
+    withoutLeadingRequirement.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? withoutLeadingRequirement;
   return tidySentence(firstSentence).slice(0, 220);
 }
 

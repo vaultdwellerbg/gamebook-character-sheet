@@ -1,4 +1,3 @@
-
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { BackpackItemInput } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
@@ -23,7 +22,9 @@ export class BackpackPageComponent {
         itemId: item?.id,
         item,
         name: item?.name ?? 'Empty',
-        detail: item ? `${item.kind}${item.charges !== undefined ? ` · ${item.charges} use` : ''}` : 'Free slot'
+        detail: item
+          ? `${item.kind}${item.charges !== undefined ? ` · ${item.charges} use` : ''}`
+          : 'Free slot'
       };
     })
   );
@@ -48,7 +49,9 @@ export class BackpackPageComponent {
 
   protected saveItem(input: BackpackItemInput): void {
     const itemId = this.dialogItemId();
-    const saved = itemId ? this.store.updateBackpackItem(itemId, input) : this.store.addBackpackItem(input);
+    const saved = itemId
+      ? this.store.updateBackpackItem(itemId, input)
+      : this.store.addBackpackItem(input);
 
     if (saved) {
       this.closeDialog();

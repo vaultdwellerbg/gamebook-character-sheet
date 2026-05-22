@@ -2,7 +2,12 @@
   <article class="card card-wide">
     <p class="section-label">Browse Glossary</p>
     <div class="toolbar">
-      <input [value]="searchTerm()" type="search" placeholder="Search abilities or linked rules" (input)="updateSearchTerm($event)">
+      <input
+        [value]="searchTerm()"
+        type="search"
+        placeholder="Search abilities or linked rules"
+        (input)="updateSearchTerm($event)"
+      />
       <p>{{ filteredAbilities().length }} abilities shown</p>
     </div>
     <div class="filter-grid">
@@ -33,7 +38,9 @@
         }
       </div>
     } @else {
-      <p class="empty-state">Choose a path and career to activate the hero's two career abilities.</p>
+      <p class="empty-state">
+        Choose a path and career to activate the hero's two career abilities.
+      </p>
     }
   </article>
 

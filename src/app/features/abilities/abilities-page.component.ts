@@ -1,4 +1,3 @@
-
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbilityType, ActiveAbilityOrigin } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';

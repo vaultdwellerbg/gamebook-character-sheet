@@ -8,7 +8,9 @@
         <div class="button-row">
           <button
             type="button"
-            [attr.aria-label]="slot.item ? 'Edit item in ' + slot.label : 'Add item to ' + slot.label"
+            [attr.aria-label]="
+              slot.item ? 'Edit item in ' + slot.label : 'Add item to ' + slot.label
+            "
             (click)="openItemDialog(slot.key)"
           >
             {{ slot.item ? 'Edit item' : 'Add item' }}
@@ -80,7 +82,9 @@
               </button>
             </div>
           } @else {
-            <p class="empty-note">All available socket bonuses are already attached to this item.</p>
+            <p class="empty-note">
+              All available socket bonuses are already attached to this item.
+            </p>
           }
         </div>
       }

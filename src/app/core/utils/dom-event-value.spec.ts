@@ -12,7 +12,9 @@ describe('getControlValue', () => {
     const textarea = document.createElement('textarea');
     textarea.value = 'notes';
 
-    expect(getControlValue(new Event('input', { bubbles: true, cancelable: true, composed: true }))).toBe('');
+    expect(
+      getControlValue(new Event('input', { bubbles: true, cancelable: true, composed: true }))
+    ).toBe('');
     expect(getControlValue({ target: input } as unknown as Event)).toBe('input-value');
     expect(getControlValue({ target: select } as unknown as Event)).toBe('mage');
     expect(getControlValue({ target: textarea } as unknown as Event)).toBe('notes');

@@ -82,7 +82,9 @@ describe('EquipmentItemDialogComponent', () => {
 
     const dialog = fixture.nativeElement.querySelector('.dialog-card') as HTMLElement;
     const heading = dialog.querySelector('h2') as HTMLElement;
-    const nameInput = fixture.nativeElement.querySelector('input[formControlName="name"]') as HTMLInputElement;
+    const nameInput = fixture.nativeElement.querySelector(
+      'input[formControlName="name"]'
+    ) as HTMLInputElement;
 
     expect(dialog.getAttribute('role')).toBe('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');

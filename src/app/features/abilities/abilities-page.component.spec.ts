@@ -29,7 +29,9 @@ describe('AbilitiesPageComponent', () => {
   });
 
   it('filters abilities by search term', () => {
-    const searchInput = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    const searchInput = fixture.nativeElement.querySelector(
+      'input[type="search"]'
+    ) as HTMLInputElement;
     searchInput.value = 'backstab';
     searchInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();

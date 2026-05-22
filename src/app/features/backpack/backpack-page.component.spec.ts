@@ -39,9 +39,9 @@ describe('BackpackPageComponent', () => {
     store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 });
     fixture.detectChanges();
 
-    let slotTexts = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.slot')).map(
-      (slot) => slot.textContent ?? ''
-    );
+    let slotTexts = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.slot')
+    ).map((slot) => slot.textContent ?? '');
     expect(slotTexts.some((text) => text.includes('Smoke Bomb'))).toBeTrue();
 
     const itemId = store.hero().backpack.find((item) => item.name === 'Smoke Bomb')?.id;
@@ -91,7 +91,12 @@ describe('BackpackPageComponent', () => {
     const itemId = store.hero().backpack[0].id;
 
     component['openEditDialog'](itemId);
-    component['saveItem']({ name: 'Flask of Healing', kind: 'consumable', charges: 0, notes: 'Empty' });
+    component['saveItem']({
+      name: 'Flask of Healing',
+      kind: 'consumable',
+      charges: 0,
+      notes: 'Empty'
+    });
 
     expect(store.hero().backpack[0].charges).toBe(0);
     expect(store.hero().backpack[0].notes).toBe('Empty');

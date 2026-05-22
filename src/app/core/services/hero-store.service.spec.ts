@@ -31,7 +31,10 @@ describe('HeroStoreService', () => {
     service.updateCareer('shield-knight');
 
     expect(service.hero().careerId).toBe('shield-knight');
-    expect(service.currentCareerAbilities().map((ability) => ability.id)).toEqual(['charge', 'parry']);
+    expect(service.currentCareerAbilities().map((ability) => ability.id)).toEqual([
+      'charge',
+      'parry'
+    ]);
   });
 
   it('clears incompatible career when path changes', () => {
@@ -88,13 +91,24 @@ describe('HeroStoreService', () => {
 
     const healEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'heal');
     const bleedEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'bleed');
-    const fireAuraEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'fire-aura');
+    const fireAuraEntry = service
+      .activeAbilityEntries()
+      .find((entry) => entry.ability.id === 'fire-aura');
 
     expect(healEntry?.origins).toEqual([
-      jasmine.objectContaining({ kind: 'career', sourceId: 'battle-mage', sourceName: 'Battle Mage' })
+      jasmine.objectContaining({
+        kind: 'career',
+        sourceId: 'battle-mage',
+        sourceName: 'Battle Mage'
+      })
     ]);
     expect(bleedEntry?.origins).toEqual([
-      jasmine.objectContaining({ kind: 'item', sourceId: 'iron-sword', sourceName: 'Iron Sword', slot: 'main-hand' })
+      jasmine.objectContaining({
+        kind: 'item',
+        sourceId: 'iron-sword',
+        sourceName: 'Iron Sword',
+        slot: 'main-hand'
+      })
     ]);
     expect(fireAuraEntry?.origins).toEqual([
       jasmine.objectContaining({
@@ -135,9 +149,13 @@ describe('HeroStoreService', () => {
   });
 
   it('adds and removes backpack items while respecting the five-slot limit', () => {
-    expect(service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 })).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 })
+    ).toBeTrue();
     expect(service.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', charges: 3 })).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 })).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 })
+    ).toBeTrue();
     expect(service.hero().backpack.length).toBe(5);
     expect(service.backpackSlotsRemaining()).toBe(0);
     expect(service.addBackpackItem({ name: 'Map Fragment', kind: 'quest' })).toBeFalse();
@@ -164,7 +182,9 @@ describe('HeroStoreService', () => {
 
     expect(result).toBeTrue();
     expect(service.hero().backpack.find((item) => item.id === existingItem!.id)?.charges).toBe(0);
-    expect(service.hero().backpack.find((item) => item.id === existingItem!.id)?.notes).toBe('Spent during the last fight.');
+    expect(service.hero().backpack.find((item) => item.id === existingItem!.id)?.notes).toBe(
+      'Spent during the last fight.'
+    );
   });
 
   it('exports and imports hero JSON', () => {

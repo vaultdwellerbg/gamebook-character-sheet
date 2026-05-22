@@ -1,4 +1,3 @@
-
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +14,12 @@ import {
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { EquipmentItemInput, EquippedItem } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
-import { createDialogHeadingId, focusElement, restoreFocus, trapDialogFocus } from '../../core/utils/dialog-accessibility';
+import {
+  createDialogHeadingId,
+  focusElement,
+  restoreFocus,
+  trapDialogFocus
+} from '../../core/utils/dialog-accessibility';
 import { getControlValue } from '../../core/utils/dom-event-value';
 
 @Component({
@@ -29,7 +33,9 @@ export class EquipmentItemDialogComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(HeroStoreService);
   private readonly previousFocusedElement =
-    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
 
   readonly slotLabel = input.required<string>();
   readonly item = input<EquippedItem | null>(null);
@@ -40,7 +46,9 @@ export class EquipmentItemDialogComponent implements OnDestroy {
   protected readonly dialogCard = viewChild.required<ElementRef<HTMLElement>>('dialogCard');
   protected readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   protected readonly abilitySearch = signal('');
-  protected readonly abilities = computed(() => [...this.store.abilities()].sort((left, right) => left.name.localeCompare(right.name)));
+  protected readonly abilities = computed(() =>
+    [...this.store.abilities()].sort((left, right) => left.name.localeCompare(right.name))
+  );
   protected readonly abilitySuggestions = computed(() => {
     const query = this.abilitySearch().trim().toLowerCase();
     const selectedIds = new Set(this.form.controls.grantedAbilityIds.value);
@@ -48,7 +56,9 @@ export class EquipmentItemDialogComponent implements OnDestroy {
     if (!query) return [];
 
     return this.abilities()
-      .filter((ability) => !selectedIds.has(ability.id) && ability.name.toLowerCase().includes(query))
+      .filter(
+        (ability) => !selectedIds.has(ability.id) && ability.name.toLowerCase().includes(query)
+      )
       .sort((left, right) => suggestionRank(left, query) - suggestionRank(right, query))
       .slice(0, 6);
   });
@@ -65,15 +75,18 @@ export class EquipmentItemDialogComponent implements OnDestroy {
   constructor() {
     effect(() => {
       const item = this.item();
-      this.form.reset({
-        name: item?.name ?? '',
-        speed: item?.bonuses?.speed ?? 0,
-        brawn: item?.bonuses?.brawn ?? 0,
-        magic: item?.bonuses?.magic ?? 0,
-        armour: item?.bonuses?.armour ?? 0,
-        grantedAbilityIds: item?.grantedAbilityIds ?? [],
-        notes: item?.notes ?? ''
-      }, { emitEvent: false });
+      this.form.reset(
+        {
+          name: item?.name ?? '',
+          speed: item?.bonuses?.speed ?? 0,
+          brawn: item?.bonuses?.brawn ?? 0,
+          magic: item?.bonuses?.magic ?? 0,
+          armour: item?.bonuses?.armour ?? 0,
+          grantedAbilityIds: item?.grantedAbilityIds ?? [],
+          notes: item?.notes ?? ''
+        },
+        { emitEvent: false }
+      );
       this.abilitySearch.set('');
       queueMicrotask(() => focusElement(this.nameInput()?.nativeElement));
     });
@@ -111,12 +124,16 @@ export class EquipmentItemDialogComponent implements OnDestroy {
   }
 
   protected removeAbility(abilityId: string): void {
-    const nextIds = this.form.controls.grantedAbilityIds.value.filter((candidate) => candidate !== abilityId);
+    const nextIds = this.form.controls.grantedAbilityIds.value.filter(
+      (candidate) => candidate !== abilityId
+    );
     this.form.controls.grantedAbilityIds.setValue(nextIds);
   }
 
   protected selectedAbilities() {
-    return this.abilities().filter((ability) => this.form.controls.grantedAbilityIds.value.includes(ability.id));
+    return this.abilities().filter((ability) =>
+      this.form.controls.grantedAbilityIds.value.includes(ability.id)
+    );
   }
 
   protected submit(): void {

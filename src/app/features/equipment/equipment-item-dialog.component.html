@@ -1,5 +1,10 @@
 <div class="dialog-shell">
-  <button type="button" class="dialog-backdrop" aria-label="Close dialog" (click)="requestCancel()"></button>
+  <button
+    type="button"
+    class="dialog-backdrop"
+    aria-label="Close dialog"
+    (click)="requestCancel()"
+  ></button>
   <section
     #dialogCard
     class="dialog-card"
@@ -21,25 +26,25 @@
     <form [formGroup]="form" class="dialog-form" (ngSubmit)="submit()">
       <label>
         <span>Name</span>
-        <input #nameInput formControlName="name" type="text" placeholder="Item name">
+        <input #nameInput formControlName="name" type="text" placeholder="Item name" />
       </label>
 
       <div class="bonus-grid">
         <label>
           <span>Speed</span>
-          <input formControlName="speed" type="number">
+          <input formControlName="speed" type="number" />
         </label>
         <label>
           <span>Brawn</span>
-          <input formControlName="brawn" type="number">
+          <input formControlName="brawn" type="number" />
         </label>
         <label>
           <span>Magic</span>
-          <input formControlName="magic" type="number">
+          <input formControlName="magic" type="number" />
         </label>
         <label>
           <span>Armour</span>
-          <input formControlName="armour" type="number">
+          <input formControlName="armour" type="number" />
         </label>
       </div>
 
@@ -51,7 +56,7 @@
             placeholder="Search abilities"
             [value]="abilitySearch()"
             (input)="updateAbilitySearch($event)"
-          >
+          />
         </label>
 
         @if (abilitySuggestions().length) {

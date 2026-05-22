@@ -24,6 +24,8 @@ describe('routes', () => {
       expect((component as { ɵcmp?: unknown }).ɵcmp).toBeDefined();
     }
 
-    expect(routes[routes.length - 1]).toEqual(jasmine.objectContaining({ path: '**', redirectTo: '' }));
+    expect(routes[routes.length - 1]).toEqual(
+      jasmine.objectContaining({ path: '**', redirectTo: '' })
+    );
   });
 });
