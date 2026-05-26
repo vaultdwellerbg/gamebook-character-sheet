@@ -65,4 +65,41 @@ describe('CharacterPageComponent', () => {
     expect(store.hero().attributes.brawn).toBe(before + 1);
     expect(component['store'].hero().attributes.brawn).toBe(before + 1);
   });
+
+  it('renders total attributes instead of base-only values', () => {
+    const brawnCard = getAttributeCard('Brawn');
+
+    expect(brawnCard.querySelector('strong')?.textContent?.trim()).toBe('1');
+  });
+
+  it('shows the bonus hint as a tooltip on the attribute summary', () => {
+    const brawnCard = getAttributeCard('Brawn');
+    const summary = brawnCard.querySelector('.attribute-summary') as HTMLElement | null;
+    const tooltip = brawnCard.querySelector('[role="tooltip"]') as HTMLElement | null;
+
+    expect(summary?.getAttribute('tabindex')).toBe('0');
+    expect(summary?.getAttribute('aria-describedby')).toBe('brawn-bonus-tooltip');
+    expect(tooltip?.id).toBe('brawn-bonus-tooltip');
+    expect(tooltip?.textContent?.trim()).toBe('0 base + 1 bonus');
+  });
+
+  it('disables decrementing at the bonus-backed attribute floor', () => {
+    const brawnCard = getAttributeCard('Brawn');
+    const decrementButton = brawnCard.querySelector('button') as HTMLButtonElement | null;
+
+    expect(decrementButton?.disabled).toBeTrue();
+  });
+
+  function getAttributeCard(label: string): HTMLElement {
+    const cards = Array.from(
+      fixture.nativeElement.querySelectorAll('.attributes article')
+    ) as HTMLElement[];
+    const card = cards.find((candidate) => candidate.textContent?.includes(label));
+
+    if (!card) {
+      throw new Error(`Expected ${label} attribute card to render.`);
+    }
+
+    return card;
+  }
 });

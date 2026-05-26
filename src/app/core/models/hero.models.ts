@@ -1,5 +1,6 @@
 export type HeroPath = 'traveller' | 'warrior' | 'rogue' | 'mage';
 export type AbilityType = 'mo' | 'co' | 'pa' | 'sp' | 'set' | 'unknown';
+export type CoreAttributeKey = 'speed' | 'brawn' | 'magic' | 'armour';
 
 export interface StatValue {
   current: number;
@@ -18,7 +19,7 @@ export interface ItemBonus {
   id: string;
   kind: 'rune' | 'glyph' | 'dye' | 'special';
   name: string;
-  attributeBonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  attributeBonuses?: Partial<Record<CoreAttributeKey, number>>;
   grantedAbilityIds?: string[];
 }
 
@@ -26,7 +27,7 @@ export interface EquippedItem {
   id: string;
   name: string;
   slot: string;
-  bonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  bonuses?: Partial<Record<CoreAttributeKey, number>>;
   grantedAbilityIds: string[];
   socketBonuses?: ItemBonus[];
   setId?: string;
@@ -39,7 +40,7 @@ export interface EquipmentLoadout {
 
 export interface EquipmentItemInput {
   name: string;
-  bonuses?: Partial<Record<'speed' | 'brawn' | 'magic' | 'armour', number>>;
+  bonuses?: Partial<Record<CoreAttributeKey, number>>;
   grantedAbilityIds: string[];
   notes?: string;
 }

@@ -40,15 +40,31 @@
   <article class="card card-wide">
     <p class="section-label">Attributes</p>
     <div class="attributes">
-      @for (key of attributeKeys; track key) {
+      @for (attribute of attributes(); track attribute.key) {
         <article>
-          <header>
-            <span>{{ key | titlecase }}</span>
-            <strong>{{ store.hero().attributes[key] }}</strong>
+          <header
+            class="attribute-summary"
+            [class.has-tooltip]="attribute.bonusHint"
+            [attr.tabindex]="attribute.bonusHint ? 0 : null"
+            [attr.aria-describedby]="attribute.tooltipId ?? null"
+          >
+            <span>{{ attribute.key | titlecase }}</span>
+            <strong>{{ attribute.total }}</strong>
+            @if (attribute.bonusHint && attribute.tooltipId) {
+              <span [id]="attribute.tooltipId" class="bonus-tooltip" role="tooltip">
+                {{ attribute.bonusHint }}
+              </span>
+            }
           </header>
           <div class="controls">
-            <button type="button" (click)="store.adjustAttribute(key, -1)">-</button>
-            <button type="button" (click)="store.adjustAttribute(key, 1)">+</button>
+            <button
+              type="button"
+              [disabled]="!attribute.canDecrease"
+              (click)="store.adjustAttribute(attribute.key, -1)"
+            >
+              -
+            </button>
+            <button type="button" (click)="store.adjustAttribute(attribute.key, 1)">+</button>
           </div>
         </article>
       }

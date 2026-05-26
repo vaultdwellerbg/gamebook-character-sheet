@@ -7,6 +7,7 @@ import {
   BackpackItem,
   BackpackItemInput,
   CareerDefinition,
+  CoreAttributeKey,
   EquipmentItemInput,
   EquippedItem,
   HeroPath,
@@ -38,19 +39,8 @@ export class HeroStoreService {
   readonly manualSaveSlotsRemaining = computed(() =>
     Math.max(0, this.maxManualSaves - this.manualSaves().length)
   );
-  readonly availableCareers = computed(() => {
-    const path = this.hero().path;
-
-    if (path === 'traveller') {
-      return [];
-    }
-
-    return this.careers().filter((career) => career.path === path);
-  });
-  readonly totalAttributes = computed(() => {
-    const hero = this.hero();
-    const base = hero.attributes;
-    const bonusTotals = Object.values(hero.equipment.slots).reduce(
+  readonly attributeBonusTotals = computed<Record<CoreAttributeKey, number>>(() =>
+    Object.values(this.hero().equipment.slots).reduce(
       (totals, item) => {
         if (!item) {
           return totals;
@@ -64,7 +54,21 @@ export class HeroStoreService {
         };
       },
       { speed: 0, brawn: 0, magic: 0, armour: 0 }
-    );
+    )
+  );
+  readonly availableCareers = computed(() => {
+    const path = this.hero().path;
+
+    if (path === 'traveller') {
+      return [];
+    }
+
+    return this.careers().filter((career) => career.path === path);
+  });
+  readonly totalAttributes = computed(() => {
+    const hero = this.hero();
+    const base = hero.attributes;
+    const bonusTotals = this.attributeBonusTotals();
 
     return {
       speed: base.speed + bonusTotals.speed,
@@ -190,12 +194,19 @@ export class HeroStoreService {
     );
   }
 
-  adjustAttribute(attribute: 'speed' | 'brawn' | 'magic' | 'armour', amount: number): void {
+  adjustAttribute(attribute: CoreAttributeKey, amount: number): boolean {
+    const currentValue = this.hero().attributes[attribute];
+    const nextValue = Math.max(0, currentValue + amount);
+
+    if (nextValue === currentValue) {
+      return false;
+    }
+
     this.heroState.update((hero) => ({
       ...hero,
       attributes: {
         ...hero.attributes,
-        [attribute]: Math.max(0, hero.attributes[attribute] + amount)
+        [attribute]: nextValue
       },
       updatedAt: new Date().toISOString()
     }));
@@ -204,6 +215,7 @@ export class HeroStoreService {
       'attribute',
       `${attribute} ${amount >= 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}.`
     );
+    return true;
   }
 
   adjustHealth(amount: number): void {
@@ -648,7 +660,7 @@ export class HeroStoreService {
 
   private getItemAttributeBonus(
     item: NonNullable<HeroSheet['equipment']['slots'][string]>,
-    attribute: 'speed' | 'brawn' | 'magic' | 'armour'
+    attribute: CoreAttributeKey
   ): number {
     const itemBonus = item.bonuses?.[attribute] ?? 0;
     const socketBonus = (item.socketBonuses ?? []).reduce(

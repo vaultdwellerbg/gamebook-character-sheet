@@ -128,8 +128,36 @@ describe('HeroStoreService', () => {
     service.attachSocketBonus('main-hand', 'swift-rune');
     service.attachSocketBonus('main-hand', 'ember-dye');
 
+    expect(service.attributeBonusTotals().speed).toBe(1);
+    expect(service.attributeBonusTotals().brawn).toBe(1);
     expect(service.totalAttributes().speed).toBe(1);
     expect(service.activeAbilities().map((ability) => ability.id)).toContain('fire-aura');
+  });
+
+  it('keeps total attributes at the bonus floor when the base attribute is zero', () => {
+    expect(service.hero().attributes.brawn).toBe(0);
+    expect(service.attributeBonusTotals().brawn).toBe(1);
+    expect(service.totalAttributes().brawn).toBe(1);
+  });
+
+  it('decrements base attributes without dropping totals below item bonuses', () => {
+    service.attachSocketBonus('main-hand', 'swift-rune');
+    expect(service.adjustAttribute('speed', 1)).toBeTrue();
+    expect(service.totalAttributes().speed).toBe(2);
+
+    expect(service.adjustAttribute('speed', -1)).toBeTrue();
+
+    expect(service.hero().attributes.speed).toBe(0);
+    expect(service.totalAttributes().speed).toBe(1);
+  });
+
+  it('does not add history when decrementing an attribute already at its base floor', () => {
+    const historyCount = service.hero().history.length;
+
+    expect(service.adjustAttribute('speed', -1)).toBeFalse();
+
+    expect(service.hero().attributes.speed).toBe(0);
+    expect(service.hero().history.length).toBe(historyCount);
   });
 
   it('enforces the three socket bonus limit per item', () => {

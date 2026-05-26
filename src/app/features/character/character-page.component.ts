@@ -1,7 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { CoreAttributeKey } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
+
+const ATTRIBUTE_KEYS: readonly CoreAttributeKey[] = ['speed', 'brawn', 'magic', 'armour'];
+
+interface AttributeCardView {
+  key: CoreAttributeKey;
+  base: number;
+  bonus: number;
+  total: number;
+  canDecrease: boolean;
+  bonusHint?: string;
+  tooltipId?: string;
+}
 
 @Component({
   selector: 'app-character-page',
@@ -12,12 +25,25 @@ import { getControlValue } from '../../core/utils/dom-event-value';
 })
 export class CharacterPageComponent {
   protected readonly store = inject(HeroStoreService);
-  protected readonly attributeKeys: ('speed' | 'brawn' | 'magic' | 'armour')[] = [
-    'speed',
-    'brawn',
-    'magic',
-    'armour'
-  ];
+  protected readonly attributes = computed<AttributeCardView[]>(() => {
+    const heroAttributes = this.store.hero().attributes;
+    const bonusTotals = this.store.attributeBonusTotals();
+
+    return ATTRIBUTE_KEYS.map((key) => {
+      const base = heroAttributes[key];
+      const bonus = bonusTotals[key];
+
+      return {
+        key,
+        base,
+        bonus,
+        total: base + bonus,
+        canDecrease: base > 0,
+        bonusHint: bonus > 0 ? `${base} base + ${bonus} bonus` : undefined,
+        tooltipId: bonus > 0 ? `${key}-bonus-tooltip` : undefined
+      };
+    });
+  });
 
   protected updatePath(event: Event): void {
     const path = getControlValue(event);
