@@ -13,7 +13,6 @@ import { HeroStoreService } from './core/services/hero-store.service';
 export class AppComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly links = [
-    { label: 'Dashboard', path: '/' },
     { label: 'Character', path: '/character' },
     { label: 'Equipment', path: '/equipment' },
     { label: 'Backpack', path: '/backpack' },

@@ -84,7 +84,7 @@ export function getPage(): Page {
 export async function openApp(path = '/'): Promise<Page> {
   const activePage = getPage();
   await activePage.goto(`${baseUrl}${path}`, { waitUntil: 'networkidle' });
-  await activePage.getByRole('link', { name: 'Dashboard' }).waitFor();
+  await activePage.getByRole('link', { name: 'Character' }).waitFor();
   return activePage;
 }
 

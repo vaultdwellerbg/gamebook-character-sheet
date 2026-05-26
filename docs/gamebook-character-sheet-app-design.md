@@ -118,7 +118,7 @@ Combat tracking is intentionally not part of the first scaffold, but the design 
 
 ## UX Direction
 
-- Visual style: old-paper adventure journal instead of generic dashboard UI
+- Visual style: old-paper adventure journal instead of generic admin UI
 - Layout: sticky summary header, slot-based equipment board, compact action bar
 - Interaction: one-tap stat edits, drag-free slot assignment, visible backpack capacity meter
 - Accessibility: strong contrast, keyboard support, and screen-reader labels for all controls
@@ -134,7 +134,6 @@ src/
       storage/
       rules/
     features/
-      dashboard/
       character/
       equipment/
       backpack/
@@ -152,7 +151,7 @@ src/
 
 ## Suggested Routes
 
-- `/` dashboard
+- `/` redirects to `/character`
 - `/character` full hero sheet
 - `/equipment` equipment boxes and equipped gear
 - `/backpack` five-slot backpack and consumables
@@ -327,14 +326,6 @@ Because of that, the app should treat ability entries as structured data rather 
 
 ## Initial Screen Breakdown
 
-### Dashboard
-
-- Hero name, path, and career
-- Core attribute summary
-- Gold counter
-- Quick actions for health changes and common item actions
-- Recent history
-
 ### Character screen
 
 - Full attribute grid
@@ -373,7 +364,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Scaffold Angular 21 app
 - Build layout shell and routes
 - Implement rules-aware hero store
-- Add dashboard, character, equipment, and backpack screens
+- Add character, equipment, and backpack screens
 - Add autosave and basic history tracking
 
 ### Phase 2

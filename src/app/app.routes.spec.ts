@@ -2,10 +2,9 @@ import { routes } from './app.routes';
 
 describe('routes', () => {
   it('lazy-loads feature pages with titles and keeps the wildcard redirect', async () => {
-    const featureRoutes = routes.slice(0, -1);
+    const featureRoutes = routes.filter((route) => route.loadComponent);
 
     expect(featureRoutes.map((route) => route.title)).toEqual([
-      'Dashboard',
       'Character',
       'Equipment',
       'Backpack',
@@ -24,8 +23,9 @@ describe('routes', () => {
       expect((component as { ɵcmp?: unknown }).ɵcmp).toBeDefined();
     }
 
+    expect(routes[0]).toEqual(jasmine.objectContaining({ path: '', redirectTo: 'character' }));
     expect(routes[routes.length - 1]).toEqual(
-      jasmine.objectContaining({ path: '**', redirectTo: '' })
+      jasmine.objectContaining({ path: '**', redirectTo: 'character' })
     );
   });
 });

@@ -4,9 +4,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    loadComponent: () =>
-      import('./features/dashboard/dashboard-page.component').then((m) => m.DashboardPageComponent),
-    title: 'Dashboard'
+    redirectTo: 'character'
   },
   {
     path: 'character',
@@ -44,5 +42,5 @@ export const routes: Routes = [
       import('./features/settings/settings-page.component').then((m) => m.SettingsPageComponent),
     title: 'Settings'
   },
-  { path: '**', redirectTo: '' }
+  { path: '**', redirectTo: 'character' }
 ];

@@ -6,9 +6,6 @@ test('boots with the seeded hero and navigates through every current page', asyn
 
   await page.getByRole('heading', { level: 1, name: 'Aren Vale' }).waitFor();
   await expectBannerToContain('Traveller');
-  await expectTextVisible('Current Sheet');
-
-  await page.getByRole('link', { name: 'Character' }).click();
   await expectTextVisible('Path & Career');
 
   await page.getByRole('link', { name: 'Equipment' }).click();
@@ -30,14 +27,13 @@ test('boots with the seeded hero and navigates through every current page', asyn
   await expectTextVisible('Autosave is on');
 });
 
-test('quick actions update hero vitals and recent history on the live sheet', async () => {
-  const page = await openApp();
+test('character controls update hero vitals and history on the live sheet', async () => {
+  const page = await openApp('/character');
 
-  await page.getByRole('button', { name: 'Take 4 damage' }).click();
-  await page.getByRole('button', { name: 'Gain 10 gold' }).click();
+  await page.getByRole('button', { name: '-1' }).click();
 
-  await expectBannerToContain('26/30');
-  await expectBannerToContain('22');
-  await expectTextVisible('Health lost by 4.');
-  await expectTextVisible('Gold increased by 10.');
+  await expectBannerToContain('29/30');
+
+  await page.getByRole('link', { name: 'History' }).click();
+  await expectTextVisible('Health lost by 1.');
 });

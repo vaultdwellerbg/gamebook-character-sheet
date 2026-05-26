@@ -78,19 +78,19 @@ test('export downloads the current hero JSON and confirms the action', async () 
 });
 
 test('autosave survives a full remount when storage is preserved', async () => {
-  const page = await openApp();
+  const page = await openApp('/character');
 
-  await page.getByRole('button', { name: 'Gain 10 gold' }).click();
-  await page.getByRole('button', { name: 'Take 4 damage' }).click();
-  await expectBannerToContain('26/30');
-  await expectBannerToContain('22');
+  await page.getByRole('button', { name: '-1' }).click();
+  await page.getByRole('combobox', { name: 'Path' }).selectOption('mage');
+  await expectBannerToContain('29/30');
+  await expectBannerToContain('Mage');
 
   await reopenApp('/history');
 
-  await expectBannerToContain('26/30');
-  await expectBannerToContain('22');
-  await expectTextVisible('Gold increased by 10.');
-  await expectTextVisible('Health lost by 4.');
+  await expectBannerToContain('29/30');
+  await expectBannerToContain('Mage');
+  await expectTextVisible('Path set to mage.');
+  await expectTextVisible('Health lost by 1.');
 });
 
 test('manual saves can replace the current state and survive a remount', async () => {
@@ -100,11 +100,11 @@ test('manual saves can replace the current state and survive a remount', async (
   await page.getByRole('button', { name: 'Create manual save' }).click();
   await expectTextVisible('Manual save "Before danger" created.');
 
-  await page.getByRole('link', { name: 'Dashboard' }).click();
-  await page.getByRole('button', { name: 'Gain 10 gold' }).click();
-  await page.getByRole('button', { name: 'Take 4 damage' }).click();
-  await expectBannerToContain('26/30');
-  await expectBannerToContain('22');
+  await page.getByRole('link', { name: 'Character' }).click();
+  await page.getByRole('button', { name: '-1' }).click();
+  await page.getByRole('combobox', { name: 'Path' }).selectOption('mage');
+  await expectBannerToContain('29/30');
+  await expectBannerToContain('Mage');
 
   await page.getByRole('link', { name: 'Settings' }).click();
   await page
@@ -114,11 +114,11 @@ test('manual saves can replace the current state and survive a remount', async (
     .click();
   await expectTextVisible('Manual save "Before danger" loaded into the current state.');
   await expectBannerToContain('30/30');
-  await expectBannerToContain('12');
+  await expectBannerToContain('Traveller');
 
   await reopenApp('/settings');
 
   await expectTextVisible('Before danger');
   await expectBannerToContain('30/30');
-  await expectBannerToContain('12');
+  await expectBannerToContain('Traveller');
 });

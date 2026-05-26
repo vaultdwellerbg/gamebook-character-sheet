@@ -27,7 +27,6 @@ describe('AppComponent', () => {
     const text = nativeElement.textContent ?? '';
 
     expect(text).toContain('DestinyQuest Tracker');
-    expect(text).toContain('Dashboard');
     expect(text).toContain('Character');
     expect(text).toContain('Settings');
   });
