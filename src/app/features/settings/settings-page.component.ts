@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ManualHeroSave } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
 
@@ -12,10 +13,32 @@ import { getControlValue } from '../../core/utils/dom-event-value';
 export class SettingsPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly importText = signal('');
+  protected readonly manualSaveName = signal('');
   protected readonly message = signal('');
+  protected readonly manualSaveNameMatchesExisting = computed(() => {
+    const normalizedName = this.manualSaveName().trim().toLowerCase();
+
+    if (!normalizedName) {
+      return false;
+    }
+
+    return this.store
+      .manualSaves()
+      .some((save) => save.name.trim().toLowerCase() === normalizedName);
+  });
+  protected readonly manualSaveCreateDisabled = computed(() => {
+    const hasName = Boolean(this.manualSaveName().trim());
+    const hasCapacity = this.store.manualSaveSlotsRemaining() > 0;
+
+    return !hasName || (!hasCapacity && !this.manualSaveNameMatchesExisting());
+  });
 
   protected updateImportText(event: Event): void {
     this.importText.set(getControlValue(event));
+  }
+
+  protected updateManualSaveName(event: Event): void {
+    this.manualSaveName.set(getControlValue(event));
   }
 
   protected downloadExport(): void {
@@ -44,5 +67,56 @@ export class SettingsPageComponent {
   protected clearImport(): void {
     this.importText.set('');
     this.message.set('');
+  }
+
+  protected createManualSave(): void {
+    const result = this.store.createManualSave(this.manualSaveName());
+
+    if (!result.ok) {
+      this.message.set(result.message);
+      return;
+    }
+
+    this.manualSaveName.set('');
+    this.message.set(
+      result.overwritten
+        ? `Manual save "${result.save.name}" updated.`
+        : `Manual save "${result.save.name}" created.`
+    );
+  }
+
+  protected loadManualSave(save: ManualHeroSave): void {
+    const result = this.store.loadManualSave(save.id);
+    this.message.set(
+      result.ok ? `Manual save "${save.name}" loaded into the current state.` : result.message
+    );
+  }
+
+  protected deleteManualSave(save: ManualHeroSave): void {
+    const result = this.store.deleteManualSave(save.id);
+    this.message.set(result.ok ? `Manual save "${save.name}" deleted.` : result.message);
+  }
+
+  protected describeManualSave(save: ManualHeroSave): string {
+    const path = this.titleCase(save.hero.path);
+    const career = save.hero.careerId
+      ? this.store.careers().find((candidate) => candidate.id === save.hero.careerId)
+      : undefined;
+
+    return career ? `${path} / ${career.name}` : path;
+  }
+
+  protected formatDateTime(value: string): string {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return value;
+    }
+
+    return date.toLocaleString();
+  }
+
+  private titleCase(value: string): string {
+    return value.charAt(0).toUpperCase() + value.slice(1);
   }
 }

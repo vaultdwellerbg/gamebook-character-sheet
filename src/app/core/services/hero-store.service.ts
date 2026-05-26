@@ -11,22 +11,33 @@ import {
   EquippedItem,
   HeroPath,
   HeroSheet,
-  ItemBonus
+  ItemBonus,
+  ManualHeroSave,
+  ManualSaveActionResult,
+  ManualSaveResult
 } from '../models/hero.models';
 
 const STORAGE_KEY = 'gamebook-character-sheet.hero';
+const MANUAL_SAVES_STORAGE_KEY = 'gamebook-character-sheet.manual-saves';
+const MAX_MANUAL_SAVES = 5;
 
 @Injectable({ providedIn: 'root' })
 export class HeroStoreService {
   private readonly storage = this.getStorage();
   private readonly heroState = signal<HeroSheet>(this.readInitialState());
+  private readonly manualSavesState = signal<ManualHeroSave[]>(this.readManualSaves());
 
+  readonly maxManualSaves = MAX_MANUAL_SAVES;
   readonly hero = this.heroState.asReadonly();
+  readonly manualSaves = this.manualSavesState.asReadonly();
   readonly careers = signal<CareerDefinition[]>(CAREERS).asReadonly();
   readonly abilities = signal<AbilityDefinition[]>(ABILITIES).asReadonly();
   readonly socketBonusOptions = signal<ItemBonus[]>(SOCKET_BONUS_OPTIONS).asReadonly();
 
   readonly backpackSlotsRemaining = computed(() => Math.max(0, 5 - this.hero().backpack.length));
+  readonly manualSaveSlotsRemaining = computed(() =>
+    Math.max(0, this.maxManualSaves - this.manualSaves().length)
+  );
   readonly availableCareers = computed(() => {
     const path = this.hero().path;
 
@@ -127,6 +138,9 @@ export class HeroStoreService {
   constructor() {
     effect(() => {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.hero()));
+    });
+    effect(() => {
+      this.storage?.setItem(MANUAL_SAVES_STORAGE_KEY, JSON.stringify(this.manualSaves()));
     });
   }
 
@@ -428,7 +442,7 @@ export class HeroStoreService {
 
   importHero(serializedHero: string): { ok: true } | { ok: false; message: string } {
     try {
-      const parsed = JSON.parse(serializedHero) as Partial<HeroSheet>;
+      const parsed = JSON.parse(serializedHero) as unknown;
 
       if (!this.isValidHeroSheet(parsed)) {
         return { ok: false, message: 'That JSON does not match the hero sheet structure yet.' };
@@ -472,6 +486,65 @@ export class HeroStoreService {
     this.heroState.set(this.syncItemAbilities(INITIAL_HERO));
   }
 
+  createManualSave(name: string): ManualSaveResult {
+    const normalizedName = name.trim();
+
+    if (!normalizedName) {
+      return { ok: false, message: 'Manual save name is required.' };
+    }
+
+    const normalizedKey = normalizedName.toLowerCase();
+    const existingSave = this.manualSaves().find(
+      (save) => save.name.trim().toLowerCase() === normalizedKey
+    );
+
+    if (!existingSave && this.manualSaves().length >= this.maxManualSaves) {
+      return {
+        ok: false,
+        message: 'You can keep up to five manual saves. Delete one before creating another.'
+      };
+    }
+
+    const now = new Date().toISOString();
+    const nextSave: ManualHeroSave = {
+      id: existingSave?.id ?? `manual-save-${this.createId()}`,
+      name: normalizedName,
+      hero: this.cloneHero(this.hero()),
+      createdAt: existingSave?.createdAt ?? now,
+      updatedAt: now
+    };
+
+    this.manualSavesState.update((saves) =>
+      existingSave
+        ? saves.map((save) => (save.id === existingSave.id ? nextSave : save))
+        : [nextSave, ...saves]
+    );
+
+    return { ok: true, save: nextSave, overwritten: Boolean(existingSave) };
+  }
+
+  loadManualSave(id: string): ManualSaveActionResult {
+    const save = this.manualSaves().find((candidate) => candidate.id === id);
+
+    if (!save) {
+      return { ok: false, message: 'Manual save was not found.' };
+    }
+
+    this.heroState.set(this.syncItemAbilities(this.cloneHero(save.hero)));
+    return { ok: true };
+  }
+
+  deleteManualSave(id: string): ManualSaveActionResult {
+    const existingSave = this.manualSaves().find((save) => save.id === id);
+
+    if (!existingSave) {
+      return { ok: false, message: 'Manual save was not found.' };
+    }
+
+    this.manualSavesState.update((saves) => saves.filter((save) => save.id !== id));
+    return { ok: true };
+  }
+
   private patchHero(patch: Partial<HeroSheet>): void {
     this.heroState.update((hero) => ({
       ...hero,
@@ -504,12 +577,42 @@ export class HeroStoreService {
     }
 
     try {
-      const parsed = JSON.parse(saved) as Partial<HeroSheet>;
+      const parsed = JSON.parse(saved) as unknown;
       return this.isValidHeroSheet(parsed)
-        ? this.syncItemAbilities({ ...INITIAL_HERO, ...parsed } as HeroSheet)
+        ? this.syncItemAbilities({ ...INITIAL_HERO, ...parsed })
         : INITIAL_HERO;
     } catch {
       return INITIAL_HERO;
+    }
+  }
+
+  private readManualSaves(): ManualHeroSave[] {
+    const saved = this.storage?.getItem(MANUAL_SAVES_STORAGE_KEY);
+
+    if (!saved) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(saved) as unknown;
+
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      const manualSaves = parsed.filter((save): save is ManualHeroSave =>
+        this.isValidManualHeroSave(save)
+      );
+
+      if (manualSaves.length !== parsed.length) {
+        return [];
+      }
+
+      return manualSaves
+        .slice(0, this.maxManualSaves)
+        .map((save) => ({ ...save, hero: this.syncItemAbilities(save.hero) }));
+    } catch {
+      return [];
     }
   }
 
@@ -556,14 +659,38 @@ export class HeroStoreService {
     return itemBonus + socketBonus;
   }
 
-  private isValidHeroSheet(value: Partial<HeroSheet> | null | undefined): value is HeroSheet {
+  private isValidHeroSheet(value: unknown): value is HeroSheet {
+    if (!this.isRecord(value)) {
+      return false;
+    }
+
     return (
-      !!value &&
-      typeof value === 'object' &&
-      typeof value.name === 'string' &&
-      !!value.attributes &&
-      Array.isArray(value.backpack)
+      typeof value['name'] === 'string' &&
+      this.isRecord(value['attributes']) &&
+      Array.isArray(value['backpack'])
     );
+  }
+
+  private isValidManualHeroSave(value: unknown): value is ManualHeroSave {
+    if (!this.isRecord(value)) {
+      return false;
+    }
+
+    return (
+      typeof value['id'] === 'string' &&
+      typeof value['name'] === 'string' &&
+      typeof value['createdAt'] === 'string' &&
+      typeof value['updatedAt'] === 'string' &&
+      this.isValidHeroSheet(value['hero'])
+    );
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
+  }
+
+  private cloneHero(hero: HeroSheet): HeroSheet {
+    return structuredClone(hero);
   }
 
   private getStorage(): Storage | null {

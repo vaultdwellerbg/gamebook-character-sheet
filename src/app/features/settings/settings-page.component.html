@@ -3,6 +3,67 @@
     <p class="section-label">Local Storage</p>
     <h2>Autosave is on</h2>
     <p>The app stores the hero sheet in browser storage after each meaningful update.</p>
+    @if (message(); as notice) {
+      <p class="notice" role="status">{{ notice }}</p>
+    }
+  </article>
+
+  <article class="card card-wide">
+    <p class="section-label">Manual Saves</p>
+    <h2>Named checkpoints</h2>
+    <p>
+      Keep up to five named snapshots of the current hero. Loading a manual save replaces the
+      current autosaved state.
+    </p>
+
+    <label for="manual-save-name">Manual save name</label>
+    <div class="button-row manual-save-form">
+      <input
+        id="manual-save-name"
+        type="text"
+        [value]="manualSaveName()"
+        placeholder="Before the boss fight"
+        (input)="updateManualSaveName($event)"
+      />
+      <button
+        type="button"
+        (click)="createManualSave()"
+        [disabled]="manualSaveCreateDisabled()"
+      >
+        Create manual save
+      </button>
+    </div>
+
+    <p class="notice">
+      {{ store.manualSaves().length }}/{{ store.maxManualSaves }} manual saves used
+    </p>
+    @if (store.manualSaveSlotsRemaining() === 0 && !manualSaveNameMatchesExisting()) {
+      <p class="notice">Delete a manual save before creating another unique checkpoint.</p>
+    }
+
+    @if (store.manualSaves().length) {
+      <ul class="manual-save-list">
+        @for (save of store.manualSaves(); track save.id) {
+          <li>
+            <div>
+              <strong>{{ save.name }}</strong>
+              <span>{{ save.hero.name }} · {{ describeManualSave(save) }}</span>
+              <small>Saved {{ formatDateTime(save.updatedAt) }}</small>
+            </div>
+            <div class="button-row">
+              <button type="button" (click)="loadManualSave(save)">
+                Load and replace current state
+              </button>
+              <button type="button" class="secondary" (click)="deleteManualSave(save)">
+                Delete
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-state">No manual saves yet.</p>
+    }
   </article>
 
   <article class="card">
@@ -24,9 +85,6 @@
       <button type="button" (click)="importFromText()">Import JSON</button>
       <button type="button" class="secondary" (click)="clearImport()">Clear</button>
     </div>
-    @if (message(); as notice) {
-      <p class="notice">{{ notice }}</p>
-    }
   </article>
 
   <article class="card">

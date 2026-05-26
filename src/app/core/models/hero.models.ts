@@ -116,3 +116,17 @@ export interface HeroSheet {
   history: HistoryEntry[];
   updatedAt: string;
 }
+
+export interface ManualHeroSave {
+  id: string;
+  name: string;
+  hero: HeroSheet;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ManualSaveResult =
+  | { ok: true; save: ManualHeroSave; overwritten: boolean }
+  | { ok: false; message: string };
+
+export type ManualSaveActionResult = { ok: true } | { ok: false; message: string };

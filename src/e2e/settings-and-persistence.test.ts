@@ -82,6 +82,8 @@ test('autosave survives a full remount when storage is preserved', async () => {
 
   await page.getByRole('button', { name: 'Gain 10 gold' }).click();
   await page.getByRole('button', { name: 'Take 4 damage' }).click();
+  await expectBannerToContain('26/30');
+  await expectBannerToContain('22');
 
   await reopenApp('/history');
 
@@ -89,4 +91,34 @@ test('autosave survives a full remount when storage is preserved', async () => {
   await expectBannerToContain('22');
   await expectTextVisible('Gold increased by 10.');
   await expectTextVisible('Health lost by 4.');
+});
+
+test('manual saves can replace the current state and survive a remount', async () => {
+  const page = await openApp('/settings');
+
+  await page.getByLabel('Manual save name').fill('Before danger');
+  await page.getByRole('button', { name: 'Create manual save' }).click();
+  await expectTextVisible('Manual save "Before danger" created.');
+
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await page.getByRole('button', { name: 'Gain 10 gold' }).click();
+  await page.getByRole('button', { name: 'Take 4 damage' }).click();
+  await expectBannerToContain('26/30');
+  await expectBannerToContain('22');
+
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Before danger' })
+    .getByRole('button', { name: 'Load and replace current state' })
+    .click();
+  await expectTextVisible('Manual save "Before danger" loaded into the current state.');
+  await expectBannerToContain('30/30');
+  await expectBannerToContain('12');
+
+  await reopenApp('/settings');
+
+  await expectTextVisible('Before danger');
+  await expectBannerToContain('30/30');
+  await expectBannerToContain('12');
 });

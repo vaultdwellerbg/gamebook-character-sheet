@@ -3,10 +3,12 @@ import { HeroStoreService } from './hero-store.service';
 
 describe('HeroStoreService', () => {
   const storageKey = 'gamebook-character-sheet.hero';
+  const manualSavesStorageKey = 'gamebook-character-sheet.manual-saves';
   let service: HeroStoreService;
 
   beforeEach(() => {
     localStorage.removeItem(storageKey);
+    localStorage.removeItem(manualSavesStorageKey);
     TestBed.configureTestingModule({
       providers: [HeroStoreService]
     });
@@ -15,6 +17,7 @@ describe('HeroStoreService', () => {
 
   afterEach(() => {
     localStorage.removeItem(storageKey);
+    localStorage.removeItem(manualSavesStorageKey);
   });
 
   it('starts with traveller defaults', () => {
@@ -161,9 +164,12 @@ describe('HeroStoreService', () => {
     expect(service.addBackpackItem({ name: 'Map Fragment', kind: 'quest' })).toBeFalse();
 
     const smokeBomb = service.hero().backpack.find((item) => item.name === 'Smoke Bomb');
-    expect(smokeBomb).toBeDefined();
+    if (!smokeBomb) {
+      fail('Expected Smoke Bomb to be in the backpack.');
+      return;
+    }
 
-    service.removeBackpackItem(smokeBomb!.id);
+    service.removeBackpackItem(smokeBomb.id);
 
     expect(service.hero().backpack.length).toBe(4);
     expect(service.backpackSlotsRemaining()).toBe(1);
@@ -171,9 +177,13 @@ describe('HeroStoreService', () => {
 
   it('updates backpack item uses and notes in place', () => {
     const existingItem = service.hero().backpack.find((item) => item.name === 'Flask of Healing');
-    expect(existingItem).toBeDefined();
+    if (!existingItem) {
+      fail('Expected Flask of Healing to be in the backpack.');
+      return;
+    }
 
-    const result = service.updateBackpackItem(existingItem!.id, {
+    const existingItemId = existingItem.id;
+    const result = service.updateBackpackItem(existingItemId, {
       name: 'Flask of Healing',
       kind: 'consumable',
       charges: 0,
@@ -181,10 +191,138 @@ describe('HeroStoreService', () => {
     });
 
     expect(result).toBeTrue();
-    expect(service.hero().backpack.find((item) => item.id === existingItem!.id)?.charges).toBe(0);
-    expect(service.hero().backpack.find((item) => item.id === existingItem!.id)?.notes).toBe(
+    expect(service.hero().backpack.find((item) => item.id === existingItemId)?.charges).toBe(0);
+    expect(service.hero().backpack.find((item) => item.id === existingItemId)?.notes).toBe(
       'Spent during the last fight.'
     );
+  });
+
+  it('creates a named manual save from the current hero', () => {
+    service.adjustGold(10);
+
+    const result = service.createManualSave('  Before the gate  ');
+
+    expect(result.ok).toBeTrue();
+    if (!result.ok) {
+      fail(result.message);
+      return;
+    }
+
+    expect(result.save.name).toBe('Before the gate');
+    expect(result.save.hero.gold).toBe(22);
+    expect(service.manualSaves().length).toBe(1);
+    expect(service.manualSaveSlotsRemaining()).toBe(4);
+  });
+
+  it('rejects empty manual save names', () => {
+    const result = service.createManualSave('   ');
+
+    expect(result.ok).toBeFalse();
+    expect(service.manualSaves()).toEqual([]);
+  });
+
+  it('enforces five unique manual saves', () => {
+    for (let index = 1; index <= service.maxManualSaves; index += 1) {
+      expect(service.createManualSave(`Checkpoint ${index}`).ok).toBeTrue();
+    }
+
+    const result = service.createManualSave('Checkpoint 6');
+
+    expect(result.ok).toBeFalse();
+    expect(service.manualSaves().length).toBe(5);
+    expect(service.manualSaveSlotsRemaining()).toBe(0);
+  });
+
+  it('overwrites duplicate manual save names case-insensitively', () => {
+    service.adjustGold(5);
+    const firstResult = service.createManualSave('Camp');
+
+    if (!firstResult.ok) {
+      fail(firstResult.message);
+      return;
+    }
+
+    service.adjustGold(10);
+    const secondResult = service.createManualSave(' camp ');
+
+    expect(secondResult.ok).toBeTrue();
+    if (!secondResult.ok) {
+      fail(secondResult.message);
+      return;
+    }
+
+    expect(secondResult.overwritten).toBeTrue();
+    expect(secondResult.save.id).toBe(firstResult.save.id);
+    expect(secondResult.save.createdAt).toBe(firstResult.save.createdAt);
+    expect(secondResult.save.name).toBe('camp');
+    expect(secondResult.save.hero.gold).toBe(27);
+    expect(service.manualSaves().length).toBe(1);
+  });
+
+  it('loads a manual save and replaces the current hero without adding history', () => {
+    service.adjustGold(5);
+    const saveResult = service.createManualSave('Before spending');
+
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    service.adjustGold(-10);
+    expect(service.hero().gold).toBe(7);
+
+    const result = service.loadManualSave(saveResult.save.id);
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().gold).toBe(17);
+    expect(service.hero().history).toEqual(saveResult.save.hero.history);
+  });
+
+  it('deletes a manual save without changing the current hero', () => {
+    const saveResult = service.createManualSave('Safe camp');
+
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    service.adjustGold(10);
+    const result = service.deleteManualSave(saveResult.save.id);
+
+    expect(result.ok).toBeTrue();
+    expect(service.manualSaves()).toEqual([]);
+    expect(service.hero().gold).toBe(22);
+  });
+
+  it('keeps manual saves when importing or resetting the current hero', () => {
+    service.adjustGold(8);
+    const saveResult = service.createManualSave('Before import');
+
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    const exported = service.exportHero();
+    service.adjustGold(10);
+
+    expect(service.importHero(exported).ok).toBeTrue();
+    service.resetHero();
+
+    expect(service.manualSaves().map((save) => save.name)).toEqual(['Before import']);
+    expect(service.manualSaves()[0]?.hero.gold).toBe(20);
+  });
+
+  it('falls back to no manual saves when stored manual save JSON is invalid', () => {
+    TestBed.resetTestingModule();
+    localStorage.setItem(manualSavesStorageKey, '{not-json');
+    TestBed.configureTestingModule({
+      providers: [HeroStoreService]
+    });
+
+    const freshService = TestBed.inject(HeroStoreService);
+
+    expect(freshService.manualSaves()).toEqual([]);
   });
 
   it('exports and imports hero JSON', () => {

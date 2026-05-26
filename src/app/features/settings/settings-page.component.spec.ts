@@ -1,24 +1,30 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HeroStoreService } from '../../core/services/hero-store.service';
 import { SettingsPageComponent } from './settings-page.component';
 
 describe('SettingsPageComponent', () => {
   const storageKey = 'gamebook-character-sheet.hero';
+  const manualSavesStorageKey = 'gamebook-character-sheet.manual-saves';
   let fixture: ComponentFixture<SettingsPageComponent>;
   let component: SettingsPageComponent;
+  let store: HeroStoreService;
 
   beforeEach(async () => {
     localStorage.removeItem(storageKey);
+    localStorage.removeItem(manualSavesStorageKey);
     await TestBed.configureTestingModule({
       imports: [SettingsPageComponent]
     }).compileComponents();
 
     fixture = TestBed.createComponent(SettingsPageComponent);
     component = fixture.componentInstance;
+    store = TestBed.inject(HeroStoreService);
     fixture.detectChanges();
   });
 
   afterEach(() => {
     localStorage.removeItem(storageKey);
+    localStorage.removeItem(manualSavesStorageKey);
   });
 
   it('shows parse error for malformed import JSON', () => {
@@ -62,4 +68,108 @@ describe('SettingsPageComponent', () => {
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:test-url');
     expect(component['message']()).toContain('exported');
   });
+
+  it('creates a manual save from the name input', () => {
+    const input = getManualSaveNameInput();
+    input.value = 'Before the boss';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    getButtonByText('Create manual save').click();
+    fixture.detectChanges();
+
+    expect(store.manualSaves().map((save) => save.name)).toEqual(['Before the boss']);
+    expect(component['message']()).toContain('created');
+  });
+
+  it('overwrites a duplicate manual save name without increasing the count', () => {
+    component['manualSaveName'].set('Camp');
+    component['createManualSave']();
+    store.adjustGold(5);
+    component['manualSaveName'].set(' camp ');
+    component['createManualSave']();
+
+    expect(store.manualSaves().length).toBe(1);
+    expect(store.manualSaves()[0]?.name).toBe('camp');
+    expect(store.manualSaves()[0]?.hero.gold).toBe(17);
+    expect(component['message']()).toContain('updated');
+  });
+
+  it('disables unique manual saves at max capacity', () => {
+    for (let index = 1; index <= store.maxManualSaves; index += 1) {
+      store.createManualSave(`Save ${index}`);
+    }
+    component['manualSaveName'].set('Save 6');
+    fixture.detectChanges();
+
+    expect(getButtonByText('Create manual save').disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Delete a manual save before creating another unique checkpoint.'
+    );
+
+    component['manualSaveName'].set('save 1');
+    fixture.detectChanges();
+
+    expect(getButtonByText('Create manual save').disabled).toBeFalse();
+  });
+
+  it('loads a manual save into the current state', () => {
+    const saveResult = store.createManualSave('Clean start');
+
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    store.adjustGold(10);
+    fixture.detectChanges();
+
+    getButtonByText('Load and replace current state').click();
+    fixture.detectChanges();
+
+    expect(store.hero().gold).toBe(12);
+    expect(component['message']()).toContain('loaded');
+  });
+
+  it('deletes a manual save from the settings list', () => {
+    const saveResult = store.createManualSave('Old camp');
+
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    fixture.detectChanges();
+
+    getButtonByText('Delete').click();
+    fixture.detectChanges();
+
+    expect(store.manualSaves()).toEqual([]);
+    expect(component['message']()).toContain('deleted');
+  });
+
+  function getManualSaveNameInput(): HTMLInputElement {
+    const input = fixture.nativeElement.querySelector(
+      '#manual-save-name'
+    ) as HTMLInputElement | null;
+
+    if (!input) {
+      throw new Error('Expected the manual save name input to render.');
+    }
+
+    return input;
+  }
+
+  function getButtonByText(text: string): HTMLButtonElement {
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button')
+    ) as HTMLButtonElement[];
+    const button = buttons.find((candidate) => candidate.textContent?.trim() === text);
+
+    if (!button) {
+      throw new Error(`Expected to find button with text "${text}".`);
+    }
+
+    return button;
+  }
 });

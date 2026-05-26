@@ -84,6 +84,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 ### Session continuity
 
 - Autosave to localStorage
+- Up to five named manual save snapshots
 - Manual export and import as JSON
 
 ## Later-Build Features
@@ -91,7 +92,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Search and filter across the full ability glossary
 - Character templates per path
 - Combat tracking workspace based on the book's round structure
-- Multiple save slots
+- Named manual saves
 - Theming per book world
 
 ## Deferred Combat Tracker
@@ -387,7 +388,7 @@ Because of that, the app should treat ability entries as structured data rather 
 
 - Add support for item socket bonuses such as runes, glyphs, and dyes
 - Add glossary search and filtering by ability type
-- Add multiple save slots
+- Add up to five named manual saves that can replace the current autosaved state
 
 ### Phase 4
 

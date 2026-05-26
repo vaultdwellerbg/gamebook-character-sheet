@@ -1,3 +1,4 @@
+import { type Page } from 'playwright';
 import { expect, test } from 'vitest';
 import { expectTextMissing, expectTextVisible, openApp } from './playwright-harness';
 
@@ -73,9 +74,9 @@ test('backpack items can be added, edited, and removed through the dialog flow',
 test('backpack capacity stops at five items and disables further adds', async () => {
   const page = await openApp('/backpack');
 
-  await addBackpackItem('Field Rations', '2');
-  await addBackpackItem('Moon Tonic', '1');
-  await addBackpackItem('Torch Kit', '4');
+  await addBackpackItem(page, 'Field Rations', '2');
+  await addBackpackItem(page, 'Moon Tonic', '1');
+  await addBackpackItem(page, 'Torch Kit', '4');
 
   await expectTextVisible('5/5 slots used');
   await expectTextVisible('0 slots remaining');
@@ -84,8 +85,7 @@ test('backpack capacity stops at five items and disables further adds', async ()
     .toBe(true);
 });
 
-async function addBackpackItem(name: string, uses: string): Promise<void> {
-  const page = await openApp('/backpack');
+async function addBackpackItem(page: Page, name: string, uses: string): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Backpack Entry' });
 
   await page.getByRole('button', { name: 'Add to backpack' }).click();
