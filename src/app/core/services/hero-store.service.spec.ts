@@ -50,15 +50,49 @@ describe('HeroStoreService', () => {
     expect(service.currentCareerAbilities()).toEqual([]);
   });
 
-  it('clamps health and gold values', () => {
+  it('clamps health and direct gold values', () => {
     service.adjustHealth(999);
     expect(service.hero().attributes.health.current).toBe(30);
 
     service.adjustHealth(-999);
     expect(service.hero().attributes.health.current).toBe(0);
 
-    service.adjustGold(-999);
+    expect(service.setGold(-999)).toBeTrue();
     expect(service.hero().gold).toBe(0);
+  });
+
+  it('sets gold directly and records history only when the value changes', () => {
+    const historyCount = service.hero().history.length;
+
+    expect(service.setGold(25)).toBeTrue();
+
+    expect(service.hero().gold).toBe(25);
+    expect(service.hero().history.length).toBe(historyCount + 1);
+    expect(service.hero().history[0]?.message).toBe('Gold set to 25.');
+
+    const unchangedHistoryCount = service.hero().history.length;
+
+    expect(service.setGold(25)).toBeFalse();
+    expect(service.hero().history.length).toBe(unchangedHistoryCount);
+  });
+
+  it('truncates decimal direct gold values before saving', () => {
+    expect(service.setGold(19.75)).toBeTrue();
+
+    expect(service.hero().gold).toBe(19);
+    expect(service.hero().history[0]?.message).toBe('Gold set to 19.');
+  });
+
+  it('floors negative direct gold values and rejects invalid direct gold values', () => {
+    expect(service.setGold(-5)).toBeTrue();
+    expect(service.hero().gold).toBe(0);
+    expect(service.hero().history[0]?.message).toBe('Gold set to 0.');
+
+    const historyCount = service.hero().history.length;
+
+    expect(service.setGold(Number.NaN)).toBeFalse();
+    expect(service.hero().gold).toBe(0);
+    expect(service.hero().history.length).toBe(historyCount);
   });
 
   it('includes starter item abilities in active abilities', () => {
@@ -226,7 +260,7 @@ describe('HeroStoreService', () => {
   });
 
   it('creates a named manual save from the current hero', () => {
-    service.adjustGold(10);
+    service.setGold(22);
 
     const result = service.createManualSave('  Before the gate  ');
 
@@ -262,7 +296,7 @@ describe('HeroStoreService', () => {
   });
 
   it('overwrites duplicate manual save names case-insensitively', () => {
-    service.adjustGold(5);
+    service.setGold(17);
     const firstResult = service.createManualSave('Camp');
 
     if (!firstResult.ok) {
@@ -270,7 +304,7 @@ describe('HeroStoreService', () => {
       return;
     }
 
-    service.adjustGold(10);
+    service.setGold(27);
     const secondResult = service.createManualSave(' camp ');
 
     expect(secondResult.ok).toBeTrue();
@@ -288,7 +322,7 @@ describe('HeroStoreService', () => {
   });
 
   it('loads a manual save and replaces the current hero without adding history', () => {
-    service.adjustGold(5);
+    service.setGold(17);
     const saveResult = service.createManualSave('Before spending');
 
     if (!saveResult.ok) {
@@ -296,7 +330,7 @@ describe('HeroStoreService', () => {
       return;
     }
 
-    service.adjustGold(-10);
+    service.setGold(7);
     expect(service.hero().gold).toBe(7);
 
     const result = service.loadManualSave(saveResult.save.id);
@@ -314,7 +348,7 @@ describe('HeroStoreService', () => {
       return;
     }
 
-    service.adjustGold(10);
+    service.setGold(22);
     const result = service.deleteManualSave(saveResult.save.id);
 
     expect(result.ok).toBeTrue();
@@ -323,7 +357,7 @@ describe('HeroStoreService', () => {
   });
 
   it('keeps manual saves when importing or resetting the current hero', () => {
-    service.adjustGold(8);
+    service.setGold(20);
     const saveResult = service.createManualSave('Before import');
 
     if (!saveResult.ok) {
@@ -332,7 +366,7 @@ describe('HeroStoreService', () => {
     }
 
     const exported = service.exportHero();
-    service.adjustGold(10);
+    service.setGold(30);
 
     expect(service.importHero(exported).ok).toBeTrue();
     service.resetHero();
@@ -355,11 +389,11 @@ describe('HeroStoreService', () => {
 
   it('exports and imports hero JSON', () => {
     service.updatePath('rogue');
-    service.adjustGold(25);
+    service.setGold(37);
     const exported = service.exportHero();
 
     service.updatePath('traveller');
-    service.adjustGold(-1000);
+    service.setGold(0);
     const result = service.importHero(exported);
 
     expect(result.ok).toBeTrue();

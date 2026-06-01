@@ -3,7 +3,8 @@ import {
   expectBannerToContain,
   expectTextMissing,
   expectTextVisible,
-  openApp
+  openApp,
+  reopenApp
 } from './playwright-harness';
 
 test('changing path and career updates the shell and active abilities', async () => {
@@ -57,6 +58,34 @@ test('character attributes display item-backed totals and stop at the bonus floo
   await expect
     .poll(async () => await speedCard.getByRole('button', { name: '-' }).isDisabled())
     .toBe(true);
+});
+
+test('character gold input updates the live sheet and persists manual totals', async () => {
+  const page = await openApp('/character');
+  const goldCard = page.locator('.attributes article').filter({ hasText: 'Gold' });
+  const goldValue = goldCard.locator('strong');
+
+  await expect.poll(async () => (await goldValue.textContent())?.trim()).toBe('12');
+  await expect
+    .poll(async () => await goldCard.getByRole('button', { name: 'Increase gold' }).count())
+    .toBe(0);
+  await expect
+    .poll(async () => await goldCard.getByRole('button', { name: 'Decrease gold' }).count())
+    .toBe(0);
+
+  await goldCard.getByRole('spinbutton', { name: 'Set gold' }).fill('27');
+  await goldCard.getByRole('button', { name: 'Set gold' }).click();
+  await expect.poll(async () => (await goldValue.textContent())?.trim()).toBe('27');
+  await expectBannerToContain('27');
+
+  const reopenedPage = await reopenApp('/character');
+  const persistedGoldValue = reopenedPage
+    .locator('.attributes article')
+    .filter({ hasText: 'Gold' })
+    .locator('strong');
+
+  await expect.poll(async () => (await persistedGoldValue.textContent())?.trim()).toBe('27');
+  await expectBannerToContain('27');
 });
 
 test('the glossary search stays broad while the type filter narrows results', async () => {

@@ -185,13 +185,16 @@ export class HeroStoreService {
     this.addHistory('career', career ? `Career changed to ${career.name}.` : 'Career cleared.');
   }
 
-  adjustGold(amount: number): void {
-    const nextValue = Math.max(0, this.hero().gold + amount);
+  setGold(amount: number): boolean {
+    const nextValue = this.normalizeGold(amount);
+
+    if (nextValue === null || nextValue === this.hero().gold) {
+      return false;
+    }
+
     this.patchHero({ gold: nextValue });
-    this.addHistory(
-      'gold',
-      `Gold ${amount >= 0 ? 'increased' : 'decreased'} by ${Math.abs(amount)}.`
-    );
+    this.addHistory('gold', `Gold set to ${nextValue}.`);
+    return true;
   }
 
   adjustAttribute(attribute: CoreAttributeKey, amount: number): boolean {
@@ -669,6 +672,14 @@ export class HeroStoreService {
     );
 
     return itemBonus + socketBonus;
+  }
+
+  private normalizeGold(amount: number): number | null {
+    if (!Number.isFinite(amount)) {
+      return null;
+    }
+
+    return Math.max(0, Math.trunc(amount));
   }
 
   private isValidHeroSheet(value: unknown): value is HeroSheet {

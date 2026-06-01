@@ -90,6 +90,102 @@ describe('CharacterPageComponent', () => {
     expect(decrementButton?.disabled).toBeTrue();
   });
 
+  it('renders the current gold counter value', () => {
+    const goldCard = getGoldCard();
+
+    expect(goldCard.querySelector('strong')?.textContent?.trim()).toBe('12');
+  });
+
+  it('does not render gold increment or decrement controls', () => {
+    const goldCard = getGoldCard();
+
+    expect(goldCard.querySelector('[aria-label="Increase gold"]')).toBeNull();
+    expect(goldCard.querySelector('[aria-label="Decrease gold"]')).toBeNull();
+  });
+
+  it('keeps the gold input accessible without a visible label', () => {
+    const input = getGoldInput();
+    const goldText = getGoldCard().textContent ?? '';
+    const visibleSetGoldMatches = goldText.match(/Set gold/g) ?? [];
+
+    expect(input.getAttribute('aria-label')).toBe('Set gold');
+    expect(visibleSetGoldMatches.length).toBe(1);
+  });
+
+  it('sets gold directly from the manual input', () => {
+    const goldCard = getGoldCard();
+    const input = getGoldInput();
+
+    input.value = '25';
+    input.dispatchEvent(new Event('input'));
+
+    expect(store.hero().gold).toBe(12);
+
+    getButton(goldCard, 'Set gold').click();
+    fixture.detectChanges();
+
+    expect(store.hero().gold).toBe(25);
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('25');
+  });
+
+  it('sets gold when pressing Enter in the manual input', () => {
+    const input = getGoldInput();
+
+    input.value = '31';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(store.hero().gold).toBe(31);
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('31');
+  });
+
+  it('resets empty gold input without changing the stored gold', () => {
+    const historyCount = store.hero().history.length;
+    const input = submitGoldInput('');
+
+    expect(store.hero().gold).toBe(12);
+    expect(store.hero().history.length).toBe(historyCount);
+    expect(input.value).toBe('12');
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('12');
+  });
+
+  it('resets invalid gold input without changing the stored gold', () => {
+    const historyCount = store.hero().history.length;
+    const input = submitGoldInput('not-a-number');
+
+    expect(store.hero().gold).toBe(12);
+    expect(store.hero().history.length).toBe(historyCount);
+    expect(input.value).toBe('12');
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('12');
+  });
+
+  it('truncates decimal gold input from the character page', () => {
+    const input = submitGoldInput('19.75');
+
+    expect(store.hero().gold).toBe(19);
+    expect(input.value).toBe('19');
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('19');
+  });
+
+  it('floors negative gold input from the character page', () => {
+    const input = submitGoldInput('-5');
+
+    expect(store.hero().gold).toBe(0);
+    expect(input.value).toBe('0');
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('0');
+  });
+
+  it('does not add history when setting gold to its current value', () => {
+    const historyCount = store.hero().history.length;
+
+    submitGoldInput('12');
+
+    expect(store.hero().gold).toBe(12);
+    expect(store.hero().history.length).toBe(historyCount);
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('12');
+  });
+
   function getAttributeCard(label: string): HTMLElement {
     const cards = Array.from(
       fixture.nativeElement.querySelectorAll('.attributes article')
@@ -101,5 +197,44 @@ describe('CharacterPageComponent', () => {
     }
 
     return card;
+  }
+
+  function getGoldCard(): HTMLElement {
+    return getAttributeCard('Gold');
+  }
+
+  function getGoldInput(): HTMLInputElement {
+    const input = getGoldCard().querySelector('input[aria-label="Set gold"]');
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error('Expected the set gold input to render.');
+    }
+
+    return input;
+  }
+
+  function getButton(card: HTMLElement, accessibleName: string): HTMLButtonElement {
+    const button = Array.from(card.querySelectorAll('button')).find(
+      (candidate) =>
+        candidate.getAttribute('aria-label') === accessibleName ||
+        candidate.textContent?.trim() === accessibleName
+    );
+
+    if (!(button instanceof HTMLButtonElement)) {
+      throw new Error(`Expected ${accessibleName} button to render.`);
+    }
+
+    return button;
+  }
+
+  function submitGoldInput(value: string): HTMLInputElement {
+    const input = getGoldInput();
+
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    getButton(getGoldCard(), 'Set gold').click();
+    fixture.detectChanges();
+
+    return input;
   }
 });

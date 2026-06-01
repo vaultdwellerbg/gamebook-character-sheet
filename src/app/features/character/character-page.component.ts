@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { CoreAttributeKey } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
@@ -25,6 +25,7 @@ interface AttributeCardView {
 })
 export class CharacterPageComponent {
   protected readonly store = inject(HeroStoreService);
+  protected readonly goldInputValue = linkedSignal(() => String(this.store.hero().gold));
   protected readonly attributes = computed<AttributeCardView[]>(() => {
     const heroAttributes = this.store.hero().attributes;
     const bonusTotals = this.store.attributeBonusTotals();
@@ -56,5 +57,25 @@ export class CharacterPageComponent {
   protected updateCareer(event: Event): void {
     const careerId = getControlValue(event);
     this.store.updateCareer(careerId || undefined);
+  }
+
+  protected updateGoldInput(event: Event): void {
+    this.goldInputValue.set(getControlValue(event));
+  }
+
+  protected applyGoldInput(input?: HTMLInputElement): void {
+    const inputValue = this.goldInputValue().trim();
+    const parsedGold = inputValue ? Number(inputValue) : Number.NaN;
+
+    if (Number.isFinite(parsedGold)) {
+      this.store.setGold(parsedGold);
+    }
+
+    const resetValue = String(this.store.hero().gold);
+    this.goldInputValue.set(resetValue);
+
+    if (input) {
+      input.value = resetValue;
+    }
   }
 }

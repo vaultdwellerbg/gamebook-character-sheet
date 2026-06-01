@@ -83,6 +83,27 @@
           <button type="button" (click)="store.adjustHealth(1)">+1</button>
         </div>
       </article>
+
+      <article class="gold-card">
+        <header>
+          <span>Gold</span>
+          <strong>{{ store.hero().gold }}</strong>
+        </header>
+        <div class="manual-counter">
+          <input
+            #goldInput
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            aria-label="Set gold"
+            [value]="goldInputValue()"
+            (input)="updateGoldInput($event)"
+            (keyup.enter)="applyGoldInput(goldInput)"
+          />
+          <button type="button" (click)="applyGoldInput(goldInput)">Set gold</button>
+        </div>
+      </article>
     </div>
   </article>
 </section>

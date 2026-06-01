@@ -25,11 +25,7 @@
         placeholder="Before the boss fight"
         (input)="updateManualSaveName($event)"
       />
-      <button
-        type="button"
-        (click)="createManualSave()"
-        [disabled]="manualSaveCreateDisabled()"
-      >
+      <button type="button" (click)="createManualSave()" [disabled]="manualSaveCreateDisabled()">
         Create manual save
       </button>
     </div>

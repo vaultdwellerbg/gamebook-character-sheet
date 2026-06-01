@@ -85,7 +85,7 @@ describe('SettingsPageComponent', () => {
   it('overwrites a duplicate manual save name without increasing the count', () => {
     component['manualSaveName'].set('Camp');
     component['createManualSave']();
-    store.adjustGold(5);
+    store.setGold(17);
     component['manualSaveName'].set(' camp ');
     component['createManualSave']();
 
@@ -121,7 +121,7 @@ describe('SettingsPageComponent', () => {
       return;
     }
 
-    store.adjustGold(10);
+    store.setGold(22);
     fixture.detectChanges();
 
     getButtonByText('Load and replace current state').click();

@@ -37,6 +37,7 @@ label span {
 }
 
 select,
+input,
 button {
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -76,7 +77,7 @@ button:disabled {
 
 .attributes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -133,8 +134,32 @@ strong {
   grid-template-columns: repeat(2, 1fr);
 }
 
-.health-card {
-  grid-column: span 3;
+.health-card,
+.gold-card {
+  grid-column: span 2;
+}
+
+.manual-counter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin-top: 10px;
+}
+
+.manual-counter input {
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .attributes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .health-card,
+  .gold-card {
+    grid-column: span 1;
+  }
 }
 
 @media (max-width: 900px) {
@@ -143,7 +168,12 @@ strong {
     grid-template-columns: 1fr;
   }
 
-  .health-card {
+  .health-card,
+  .gold-card {
     grid-column: span 1;
+  }
+
+  .manual-counter {
+    grid-template-columns: 1fr;
   }
 }
