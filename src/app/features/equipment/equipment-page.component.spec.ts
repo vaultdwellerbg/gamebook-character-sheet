@@ -32,22 +32,27 @@ describe('EquipmentPageComponent', () => {
     expect(text).toContain('Empty slot');
   });
 
-  it('shows socket bonus controls for equipped items', () => {
-    const text = fixture.nativeElement.textContent as string;
+  it('keeps the socket bonus panel in the template but hidden for equipped items', () => {
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const text = nativeElement.textContent ?? '';
+    const socketPanel = nativeElement.querySelector('.socket-panel') as HTMLElement | null;
 
-    expect(text).toContain('Socket bonuses');
-    expect(text).toContain('Attach bonus');
-    expect(text).toContain('No runes, glyphs, or dyes attached yet.');
+    expect(socketPanel).not.toBeNull();
+    expect(socketPanel?.hidden).toBeTrue();
+    expect(socketPanel?.textContent).toContain('Socket bonuses');
+    expect(socketPanel?.textContent).toContain('Attach bonus');
+    expect(socketPanel?.textContent).toContain('No runes, glyphs, or dyes attached yet.');
     expect(text).toContain('Edit item');
     expect(text).toContain('Unequip');
   });
 
-  it('updates the rendered item after attaching a socket bonus', () => {
+  it('keeps socket bonuses in the item summary when they already exist', () => {
     store.attachSocketBonus('main-hand', 'swift-rune');
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
 
+    expect(text).toContain('Socket bonuses');
     expect(text).toContain('Rune of Swiftness');
     expect(text).toContain('speed +1');
   });
@@ -100,7 +105,7 @@ describe('EquipmentPageComponent', () => {
     expect(component['activeSlot']()).toBeNull();
   });
 
-  it('updates the selected socket bonus through the DOM select and attach button', () => {
+  it('updates the selected socket bonus through the hidden DOM select and attach button', () => {
     const nativeElement = fixture.nativeElement as HTMLElement;
     const mainHandCard = Array.from(nativeElement.querySelectorAll('.slot-card')).find((card) =>
       card.textContent?.includes('main hand')

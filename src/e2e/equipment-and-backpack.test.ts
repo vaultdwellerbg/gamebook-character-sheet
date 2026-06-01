@@ -25,22 +25,21 @@ test('editing an equipped item updates the slot summary and active item abilitie
   await expectTextVisible('From: Rune Sabre');
 });
 
-test('socket bonuses add and remove active abilities through the live equipment flow', async () => {
+test('equipment hides socket bonus controls until custom bonus data is defined', async () => {
   const page = await openApp('/equipment');
 
-  await page.getByRole('combobox', { name: 'Add bonus to main hand' }).selectOption('ember-dye');
-  await page.getByRole('button', { name: 'Attach bonus to main hand' }).click();
-  await expectTextVisible('Ember Dye');
-
-  await page.getByRole('link', { name: 'Abilities' }).click();
-  await expectTextVisible('Fire aura');
-  await expectTextVisible('From: Ember Dye on Iron Sword');
-
-  await page.getByRole('link', { name: 'Equipment' }).click();
-  await page.getByRole('button', { name: 'Remove Ember Dye from main hand' }).click();
-
-  await page.getByRole('link', { name: 'Abilities' }).click();
-  await expectTextMissing('From: Ember Dye on Iron Sword');
+  await expectTextVisible('Iron Sword');
+  await expect.poll(async () => await page.getByText('Socket bonuses').isVisible()).toBe(false);
+  await expect.poll(async () => await page.getByText('Rune of Swiftness').isVisible()).toBe(false);
+  await expect
+    .poll(async () => await page.getByText('No runes, glyphs, or dyes attached yet.').isVisible())
+    .toBe(false);
+  await expect
+    .poll(async () => await page.getByRole('combobox', { name: /Add bonus/i }).count())
+    .toBe(0);
+  await expect
+    .poll(async () => await page.getByRole('button', { name: /Attach bonus/i }).count())
+    .toBe(0);
 });
 
 test('backpack items can be added, edited, and removed through the dialog flow', async () => {
