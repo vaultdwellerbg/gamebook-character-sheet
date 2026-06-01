@@ -31,7 +31,6 @@
   padding: 24px;
 }
 
-.dialog-header,
 .dialog-actions {
   display: flex;
   justify-content: space-between;
@@ -39,7 +38,6 @@
   align-items: center;
 }
 
-.section-label,
 label span {
   display: block;
   margin-bottom: 8px;
@@ -51,6 +49,8 @@ label span {
 
 h2 {
   margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .dialog-form {
@@ -149,7 +149,6 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dialog-header,
   .dialog-actions {
     flex-direction: column;
     align-items: stretch;

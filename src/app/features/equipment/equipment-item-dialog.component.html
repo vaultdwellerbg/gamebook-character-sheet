@@ -16,11 +16,7 @@
     (keydown)="handleDialogKeydown($event)"
   >
     <header class="dialog-header">
-      <div>
-        <p class="section-label">{{ item() ? 'Edit Item' : 'Add Item' }}</p>
-        <h2 [id]="headingId">{{ slotLabel() }}</h2>
-      </div>
-      <button type="button" class="ghost-button" (click)="requestCancel()">Close</button>
+      <h2 [id]="headingId">{{ slotLabel() }}</h2>
     </header>
 
     <form [formGroup]="form" class="dialog-form" (ngSubmit)="submit()">

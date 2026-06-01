@@ -59,6 +59,19 @@ describe('EquipmentItemDialogComponent', () => {
     });
   });
 
+  it('renders an uppercase slot title without add/edit label or header close button', () => {
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const header = nativeElement.querySelector('.dialog-header') as HTMLElement;
+    const heading = header.querySelector('h2') as HTMLElement;
+    const headerButtons = Array.from(header.querySelectorAll('button'));
+
+    expect(heading.textContent?.trim()).toBe('main hand');
+    expect(getComputedStyle(heading).textTransform).toBe('uppercase');
+    expect(nativeElement.textContent).not.toContain('Add Item');
+    expect(nativeElement.textContent).not.toContain('Edit Item');
+    expect(headerButtons).toEqual([]);
+  });
+
   it('suggests matching abilities from the search input', () => {
     component['abilitySearch'].set('heal');
     fixture.detectChanges();
