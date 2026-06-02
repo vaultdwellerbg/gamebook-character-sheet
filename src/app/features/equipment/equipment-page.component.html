@@ -1,3 +1,7 @@
+@if (stashMessage(); as message) {
+  <p class="status-note" role="status">{{ message }}</p>
+}
+
 <section class="equipment-grid">
   @for (slot of slots(); track slot.key) {
     <article class="card slot-card">
@@ -18,6 +22,14 @@
           @if (slot.item) {
             <button
               type="button"
+              [attr.aria-label]="'Stash item from ' + slot.label"
+              (click)="stashItem(slot.key)"
+              [disabled]="store.stashSlotsRemaining() === 0"
+            >
+              Stash
+            </button>
+            <button
+              type="button"
               class="ghost-button"
               [attr.aria-label]="'Unequip item from ' + slot.label"
               (click)="unequipItem(slot.key)"
@@ -26,6 +38,9 @@
             </button>
           }
         </div>
+        @if (slot.item && store.stashSlotsRemaining() === 0) {
+          <p class="empty-note">Safe house is full.</p>
+        }
       </div>
 
       @if (slot.item) {

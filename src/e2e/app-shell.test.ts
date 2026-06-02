@@ -16,6 +16,10 @@ test('boots with the seeded hero and navigates through every current page', asyn
   await page.getByRole('button', { name: 'Add to backpack' }).waitFor();
   await expectTextVisible('2/5 slots used');
 
+  await page.getByRole('link', { name: 'Stash' }).click();
+  await expectTextVisible('Safe House');
+  await expectTextVisible('0/4 objects stored');
+
   await page.getByRole('link', { name: 'Abilities' }).click();
   await expectTextVisible('Browse Glossary');
   await expectTextVisible('Glossary Seed');

@@ -22,6 +22,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Gold is the main currency
 - Equipment is constrained by named equipment boxes, with only one item equipped per box
 - Backpack capacity is exactly five single-item spaces
+- The safe house can store up to four extra equipment or backpack objects
 - Every hero has a `path` and a current `career`
 - A hero can only have one career active at a time
 - Training a new career removes the old career's bonuses and abilities
@@ -40,10 +41,11 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 3. Record the hero's current career and automatically swap career abilities when it changes.
 4. Equip items into valid equipment boxes and prevent multiple items in the same slot.
 5. Manage backpack items with a visible five-slot limit.
-6. Update health, armour, gold, and attributes quickly during combat or story events.
-7. View all active special abilities from both career and equipped items in one place.
-8. Read ability details, usage limits, and related glossary references.
-9. Save progress automatically and resume later.
+6. Stash extra equipment or backpack objects in the safe house and later re-equip them.
+7. Update health, armour, gold, and attributes quickly during combat or story events.
+8. View all active special abilities from both career and equipped items in one place.
+9. Read ability details, usage limits, and related glossary references.
+10. Save progress automatically and resume later.
 
 ## MVP Features
 
@@ -61,6 +63,10 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Equipment boxes that map to valid body or gear slots
 - One equipped item per box, enforced by the UI and state layer
 - Equipment items and backpack items are separate categories and are not transferred between those systems
+- A safe-house stash can hold up to four objects from either equipment or backpack categories
+- Stashed equipment is inactive and does not grant attributes, socket bonuses, or abilities until re-equipped
+- Re-equipping stashed equipment restores it to its original equipment slot and swaps any occupied slot item back into the stash
+- Re-equipping stashed backpack items requires an open backpack slot
 - Backpack view with five visible spaces
 - Quest items, consumables, and gear tracked as individual backpack entries
 - Validation that prevents adding more than five backpack items
@@ -86,13 +92,13 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Autosave to localStorage
 - Up to five named manual save snapshots
 - Manual export and import as JSON
+- Stash contents are part of the hero state and are included in autosave, manual saves, import, and export
 
 ## Later-Build Features
 
 - Search and filter across the full ability glossary
 - Character templates per path
 - Combat tracking workspace based on the book's round structure
-- Named manual saves
 - Theming per book world
 
 ## Deferred Combat Tracker
@@ -137,6 +143,7 @@ src/
       character/
       equipment/
       backpack/
+      stash/
       abilities/
       history/
       settings/
@@ -155,6 +162,7 @@ src/
 - `/character` full hero sheet
 - `/equipment` equipment boxes and equipped gear
 - `/backpack` five-slot backpack and consumables
+- `/stash` safe-house storage for up to four extra objects
 - `/abilities` active special abilities and glossary browser
 - `/history` event log
 - `/settings` import, export, theme, and ruleset tools
@@ -178,6 +186,7 @@ export interface HeroSheet {
   gold: number;
   equipment: EquipmentLoadout;
   backpack: BackpackItem[];
+  stash: StashEntry[];
   abilities: AbilityState;
   history: HistoryEntry[];
   updatedAt: string;
@@ -226,6 +235,22 @@ export interface BackpackItem {
   notes?: string;
 }
 
+export interface EquipmentStashEntry {
+  id: string;
+  itemType: 'equipment';
+  item: EquippedItem;
+  storedAt: string;
+}
+
+export interface BackpackStashEntry {
+  id: string;
+  itemType: 'backpack';
+  item: BackpackItem;
+  storedAt: string;
+}
+
+export type StashEntry = EquipmentStashEntry | BackpackStashEntry;
+
 export interface AbilityState {
   careerAbilityIds: string[];
   itemAbilityIds: string[];
@@ -252,7 +277,7 @@ export interface CareerDefinition {
 
 export interface HistoryEntry {
   id: string;
-  type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'path' | 'career' | 'ability';
+  type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'stash' | 'path' | 'career' | 'ability';
   message: string;
   createdAt: string;
 }
@@ -296,6 +321,11 @@ Because of that, the app should treat ability entries as structured data rather 
 - Equipping an item replaces any existing item in the same box only after explicit confirmation in the UI
 - Equipment entries can be equipped or unequipped, but they are not converted into backpack entries
 - Backpack entries can be added or removed, but they are not equipped into body or gear slots
+- Equipment and backpack entries can be explicitly moved into the safe house without converting categories
+- The safe house is limited to four objects and rejects new stash actions when full
+- Stashed equipment does not contribute active abilities, attributes, or socket bonuses
+- Re-equipping stashed equipment restores its original slot and can swap the currently equipped item into the stash
+- Re-equipping stashed backpack items is blocked when the backpack is full
 - Active abilities are computed from the selected career, equipped items, active set bonuses, and item socket bonuses
 - Changing career removes the previous career's abilities and applies the new pair automatically
 - The sheet always shows path and current career together at the top
@@ -309,6 +339,7 @@ Because of that, the app should treat ability entries as structured data rather 
 
 - Keep app state in a signal-based `HeroStoreService`
 - Expose computed signals for `activeAbilities`, `backpackSlotsRemaining`, `totalAttributes`, `canEquipItem`, and `activeSetBonuses`
+- Expose stash-specific computed state such as remaining safe-house capacity
 - Persist through a `StorageService` that syncs after each meaningful change
 - Store rules metadata separately so careers, slots, sets, abilities, and socket bonuses are data-driven
 - Keep combat state isolated so it can be added later without reshaping the base hero model
@@ -337,6 +368,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Visual equipment boxes
 - Slot-by-slot equipped item view
 - Equip and unequip actions for equipment-category items
+- Stash action for moving equipped items into the safe house
 - Attribute bonuses granted by gear
 - Set completion indicators
 - Socket bonus summary per item
@@ -345,9 +377,18 @@ Because of that, the app should treat ability entries as structured data rather 
 
 - Five fixed backpack spaces
 - Add, remove, and inspect item actions
+- Stash action for moving a backpack item into the safe house
 - Backpack-only item management with no equip-to-slot flow
 - Overflow prevention messaging
 - Charges for usable items when relevant
+
+### Stash screen
+
+- Four fixed safe-house object spaces
+- Stored item details for equipment and backpack entries
+- Delete action for permanently removing a stashed object
+- Re-equip action for restoring a stashed item to equipment or backpack
+- Disabled re-equip messaging when a backpack item cannot be restored because the backpack is full
 
 ### Abilities screen
 
@@ -380,6 +421,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Add support for item socket bonuses such as runes, glyphs, and dyes
 - Add glossary search and filtering by ability type
 - Add up to five named manual saves that can replace the current autosaved state
+- Add safe-house stash support for up to four equipment or backpack objects
 
 ### Phase 4
 

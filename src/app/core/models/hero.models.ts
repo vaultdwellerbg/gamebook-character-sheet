@@ -60,6 +60,22 @@ export interface BackpackItemInput {
   notes?: string;
 }
 
+export interface EquipmentStashEntry {
+  id: string;
+  itemType: 'equipment';
+  item: EquippedItem;
+  storedAt: string;
+}
+
+export interface BackpackStashEntry {
+  id: string;
+  itemType: 'backpack';
+  item: BackpackItem;
+  storedAt: string;
+}
+
+export type StashEntry = EquipmentStashEntry | BackpackStashEntry;
+
 export interface AbilityDefinition {
   id: string;
   name: string;
@@ -99,7 +115,7 @@ export interface CareerDefinition {
 
 export interface HistoryEntry {
   id: string;
-  type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'path' | 'career' | 'ability';
+  type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'stash' | 'path' | 'career' | 'ability';
   message: string;
   createdAt: string;
 }
@@ -113,6 +129,7 @@ export interface HeroSheet {
   gold: number;
   equipment: EquipmentLoadout;
   backpack: BackpackItem[];
+  stash: StashEntry[];
   abilities: AbilityState;
   history: HistoryEntry[];
   updatedAt: string;
@@ -131,3 +148,5 @@ export type ManualSaveResult =
   | { ok: false; message: string };
 
 export type ManualSaveActionResult = { ok: true } | { ok: false; message: string };
+
+export type StashActionResult = { ok: true } | { ok: false; message: string };

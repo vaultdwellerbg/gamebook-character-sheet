@@ -4,6 +4,15 @@
   gap: 16px;
 }
 
+.status-note {
+  margin: 0 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  background: rgba(255, 251, 242, 0.82);
+  color: var(--ink-soft);
+}
+
 .card {
   border-radius: var(--radius-xl);
   background: var(--surface);

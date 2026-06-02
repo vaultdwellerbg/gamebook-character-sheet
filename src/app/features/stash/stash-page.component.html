@@ -1,0 +1,50 @@
+<section class="wrap">
+  <article class="summary-card">
+    <p class="section-label">Safe House</p>
+    <h2>{{ store.hero().stash.length }}/{{ store.maxStashItems }} objects stored</h2>
+    <p>{{ store.stashSlotsRemaining() }} object slots remaining</p>
+
+    @if (message(); as currentMessage) {
+      <p class="status-note" role="status">{{ currentMessage }}</p>
+    }
+  </article>
+
+  <div class="slots">
+    @for (slot of displaySlots(); track slot.index) {
+      <article class="slot">
+        <span class="slot-index">Slot {{ slot.index }}</span>
+        <p class="section-label">{{ slot.category }}</p>
+        <strong>{{ slot.name }}</strong>
+
+        @for (detail of slot.details; track detail) {
+          <p>{{ detail }}</p>
+        }
+
+        @if (slot.entry; as entry) {
+          @if (slot.disabledReason; as reason) {
+            <p class="empty-note">{{ reason }}</p>
+          }
+
+          <div class="button-stack">
+            <button
+              type="button"
+              [attr.aria-label]="'Re-equip ' + slot.name"
+              [disabled]="!slot.canReequip"
+              (click)="reequipEntry(entry.id)"
+            >
+              Re-equip
+            </button>
+            <button
+              type="button"
+              class="ghost-button"
+              [attr.aria-label]="'Delete stashed item ' + slot.name"
+              (click)="deleteEntry(entry.id)"
+            >
+              Delete
+            </button>
+          </div>
+        }
+      </article>
+    }
+  </div>
+</section>

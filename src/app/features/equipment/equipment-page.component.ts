@@ -15,6 +15,7 @@ export class EquipmentPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly selectedBonusBySlot = signal<Partial<Record<string, string>>>({});
   protected readonly editingSlot = signal<string | null>(null);
+  protected readonly stashMessage = signal<string | null>(null);
 
   protected readonly slots = computed(() =>
     Object.entries(this.store.hero().equipment.slots).map(([slot, item]) => ({
@@ -53,6 +54,11 @@ export class EquipmentPageComponent {
 
   protected unequipItem(slot: string): void {
     this.store.unequipItem(slot);
+  }
+
+  protected stashItem(slot: string): void {
+    const result = this.store.stashEquipmentItem(slot);
+    this.stashMessage.set(result.ok ? 'Item stored in the safe house.' : result.message);
   }
 
   protected updateSelection(slot: string, bonusId: string): void {

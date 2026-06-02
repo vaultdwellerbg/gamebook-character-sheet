@@ -8,6 +8,7 @@ describe('routes', () => {
       'Character',
       'Equipment',
       'Backpack',
+      'Stash',
       'Abilities',
       'History',
       'Settings'

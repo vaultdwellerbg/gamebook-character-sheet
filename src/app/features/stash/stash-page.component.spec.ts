@@ -1,0 +1,107 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HeroStoreService } from '../../core/services/hero-store.service';
+import { StashPageComponent } from './stash-page.component';
+
+describe('StashPageComponent', () => {
+  const storageKey = 'gamebook-character-sheet.hero';
+  let fixture: ComponentFixture<StashPageComponent>;
+  let component: StashPageComponent;
+  let store: HeroStoreService;
+
+  beforeEach(async () => {
+    localStorage.removeItem(storageKey);
+    await TestBed.configureTestingModule({
+      imports: [StashPageComponent]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(StashPageComponent);
+    component = fixture.componentInstance;
+    store = TestBed.inject(HeroStoreService);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(storageKey);
+  });
+
+  it('renders four safe house boxes and capacity info', () => {
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const slots = nativeElement.querySelectorAll('.slot');
+    const text = nativeElement.textContent ?? '';
+
+    expect(slots.length).toBe(4);
+    expect(text).toContain('Safe House');
+    expect(text).toContain('0/4 objects stored');
+    expect(text).toContain('4 object slots remaining');
+  });
+
+  it('renders stashed equipment and backpack item details', () => {
+    store.stashEquipmentItem('main-hand');
+    store.stashBackpackItem(store.hero().backpack[0].id);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain('Iron Sword');
+    expect(text).toContain('Equipment · main hand');
+    expect(text).toContain('ability bleed');
+    expect(text).toContain('Flask of Healing');
+    expect(text).toContain('Backpack · consumable · 1 use');
+  });
+
+  it('re-equips an item through the page action', () => {
+    store.stashEquipmentItem('main-hand');
+
+    const entry = store.hero().stash[0];
+    if (!entry) {
+      fail('Expected a stashed item.');
+      return;
+    }
+
+    component['reequipEntry'](entry.id);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(store.hero().equipment.slots['main-hand']?.name).toBe('Iron Sword');
+    expect(store.hero().stash).toEqual([]);
+    expect(text).toContain('Item re-equipped from the safe house.');
+  });
+
+  it('deletes a stashed item through the page action', () => {
+    store.stashEquipmentItem('main-hand');
+
+    const entry = store.hero().stash[0];
+    if (!entry) {
+      fail('Expected a stashed item.');
+      return;
+    }
+
+    component['deleteEntry'](entry.id);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(store.hero().stash).toEqual([]);
+    expect(text).toContain('Item deleted from the safe house.');
+  });
+
+  it('disables backpack re-equip when the backpack is full', () => {
+    const item = store.hero().backpack[0];
+    store.stashBackpackItem(item.id);
+    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' });
+    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' });
+    store.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable' });
+    store.addBackpackItem({ name: 'Torch Kit', kind: 'misc' });
+    fixture.detectChanges();
+
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const reequipButton = nativeElement.querySelector(
+      'button[aria-label="Re-equip Flask of Healing"]'
+    ) as HTMLButtonElement | null;
+
+    expect(store.backpackSlotsRemaining()).toBe(0);
+    expect(reequipButton?.disabled).toBeTrue();
+    expect(nativeElement.textContent).toContain('Backpack is full.');
+  });
+});

@@ -28,6 +28,7 @@ describe('AppComponent', () => {
 
     expect(text).toContain('DestinyQuest Tracker');
     expect(text).toContain('Character');
+    expect(text).toContain('Stash');
     expect(text).toContain('Settings');
   });
 });

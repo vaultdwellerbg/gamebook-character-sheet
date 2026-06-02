@@ -14,6 +14,7 @@ export class BackpackPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly dialogItemId = signal<string | null>(null);
   protected readonly isAddingItem = signal(false);
+  protected readonly stashMessage = signal<string | null>(null);
   protected readonly displaySlots = computed(() =>
     Array.from({ length: 5 }, (_, index) => {
       const item = this.store.hero().backpack[index];
@@ -60,5 +61,10 @@ export class BackpackPageComponent {
 
   protected removeItem(itemId: string): void {
     this.store.removeBackpackItem(itemId);
+  }
+
+  protected stashItem(itemId: string): void {
+    const result = this.store.stashBackpackItem(itemId);
+    this.stashMessage.set(result.ok ? 'Item stored in the safe house.' : result.message);
   }
 }

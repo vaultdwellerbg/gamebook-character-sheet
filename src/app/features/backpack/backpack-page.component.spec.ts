@@ -72,6 +72,47 @@ describe('BackpackPageComponent', () => {
     expect(store.hero().backpack.some((item) => item.name === 'Lockpick Case')).toBeFalse();
   });
 
+  it('stashes a backpack item through the component action', () => {
+    const item = store.hero().backpack[0];
+
+    component['stashItem'](item.id);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(store.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
+    expect(store.hero().stash[0]?.item.name).toBe(item.name);
+    expect(text).toContain('Item stored in the safe house.');
+  });
+
+  it('disables backpack stash actions when the safe house is full', () => {
+    store.stashEquipmentItem('main-hand');
+
+    for (const item of [...store.hero().backpack]) {
+      store.stashBackpackItem(item.id);
+    }
+
+    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' });
+    const smokeBomb = store.hero().backpack.find((item) => item.name === 'Smoke Bomb');
+    if (!smokeBomb) {
+      fail('Expected Smoke Bomb to be in the backpack.');
+      return;
+    }
+
+    store.stashBackpackItem(smokeBomb.id);
+    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' });
+    fixture.detectChanges();
+
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const stashButton = nativeElement.querySelector(
+      'button[aria-label="Stash backpack item Lockpick Case"]'
+    ) as HTMLButtonElement | null;
+
+    expect(store.stashSlotsRemaining()).toBe(0);
+    expect(stashButton?.disabled).toBeTrue();
+    expect(nativeElement.textContent).toContain('Safe house is full.');
+  });
+
   it('disables adding items when the backpack is full', () => {
     store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 });
     store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', charges: 3 });

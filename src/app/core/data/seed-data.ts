@@ -103,6 +103,7 @@ export const INITIAL_HERO: HeroSheet = {
       notes: 'A marked route to a ruined chapel.'
     }
   ],
+  stash: [],
   abilities: {
     careerAbilityIds: [],
     itemAbilityIds: ['bleed'],

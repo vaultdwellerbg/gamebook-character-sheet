@@ -25,6 +25,12 @@ export const routes: Routes = [
     title: 'Backpack'
   },
   {
+    path: 'stash',
+    loadComponent: () =>
+      import('./features/stash/stash-page.component').then((m) => m.StashPageComponent),
+    title: 'Stash'
+  },
+  {
     path: 'abilities',
     loadComponent: () =>
       import('./features/abilities/abilities-page.component').then((m) => m.AbilitiesPageComponent),

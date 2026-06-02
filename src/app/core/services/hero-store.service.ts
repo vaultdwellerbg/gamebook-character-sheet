@@ -15,12 +15,15 @@ import {
   ItemBonus,
   ManualHeroSave,
   ManualSaveActionResult,
-  ManualSaveResult
+  ManualSaveResult,
+  StashActionResult,
+  StashEntry
 } from '../models/hero.models';
 
 const STORAGE_KEY = 'gamebook-character-sheet.hero';
 const MANUAL_SAVES_STORAGE_KEY = 'gamebook-character-sheet.manual-saves';
 const MAX_MANUAL_SAVES = 5;
+const MAX_STASH_ITEMS = 4;
 
 @Injectable({ providedIn: 'root' })
 export class HeroStoreService {
@@ -29,6 +32,7 @@ export class HeroStoreService {
   private readonly manualSavesState = signal<ManualHeroSave[]>(this.readManualSaves());
 
   readonly maxManualSaves = MAX_MANUAL_SAVES;
+  readonly maxStashItems = MAX_STASH_ITEMS;
   readonly hero = this.heroState.asReadonly();
   readonly manualSaves = this.manualSavesState.asReadonly();
   readonly careers = signal<CareerDefinition[]>(CAREERS).asReadonly();
@@ -36,6 +40,9 @@ export class HeroStoreService {
   readonly socketBonusOptions = signal<ItemBonus[]>(SOCKET_BONUS_OPTIONS).asReadonly();
 
   readonly backpackSlotsRemaining = computed(() => Math.max(0, 5 - this.hero().backpack.length));
+  readonly stashSlotsRemaining = computed(() =>
+    Math.max(0, this.maxStashItems - this.hero().stash.length)
+  );
   readonly manualSaveSlotsRemaining = computed(() =>
     Math.max(0, this.maxManualSaves - this.manualSaves().length)
   );
@@ -370,6 +377,88 @@ export class HeroStoreService {
     return true;
   }
 
+  stashEquipmentItem(slot: string): StashActionResult {
+    const item = this.hero().equipment.slots[slot];
+
+    if (!item) {
+      return { ok: false, message: 'No item is equipped in that slot.' };
+    }
+
+    if (this.hero().stash.length >= this.maxStashItems) {
+      return { ok: false, message: 'The safe house can only hold four objects.' };
+    }
+
+    const entry = this.createEquipmentStashEntry(item);
+
+    this.heroState.update((hero) =>
+      this.syncItemAbilities({
+        ...hero,
+        equipment: {
+          slots: {
+            ...hero.equipment.slots,
+            [slot]: null
+          }
+        },
+        stash: [entry, ...hero.stash],
+        updatedAt: new Date().toISOString()
+      })
+    );
+
+    this.addHistory('stash', `${item.name} stored in the safe house.`);
+    return { ok: true };
+  }
+
+  stashBackpackItem(itemId: string): StashActionResult {
+    const item = this.hero().backpack.find((candidate) => candidate.id === itemId);
+
+    if (!item) {
+      return { ok: false, message: 'That backpack item was not found.' };
+    }
+
+    if (this.hero().stash.length >= this.maxStashItems) {
+      return { ok: false, message: 'The safe house can only hold four objects.' };
+    }
+
+    const entry = this.createBackpackStashEntry(item);
+
+    this.patchHero({
+      backpack: this.hero().backpack.filter((candidate) => candidate.id !== itemId),
+      stash: [entry, ...this.hero().stash]
+    });
+
+    this.addHistory('stash', `${item.name} stored in the safe house.`);
+    return { ok: true };
+  }
+
+  deleteStashItem(stashId: string): StashActionResult {
+    const entry = this.hero().stash.find((candidate) => candidate.id === stashId);
+
+    if (!entry) {
+      return { ok: false, message: 'That safe house item was not found.' };
+    }
+
+    this.patchHero({
+      stash: this.hero().stash.filter((candidate) => candidate.id !== stashId)
+    });
+
+    this.addHistory('stash', `${entry.item.name} removed from the safe house.`);
+    return { ok: true };
+  }
+
+  reequipStashItem(stashId: string): StashActionResult {
+    const entry = this.hero().stash.find((candidate) => candidate.id === stashId);
+
+    if (!entry) {
+      return { ok: false, message: 'That safe house item was not found.' };
+    }
+
+    if (entry.itemType === 'backpack') {
+      return this.reequipBackpackStashItem(entry);
+    }
+
+    return this.reequipEquipmentStashItem(entry);
+  }
+
   attachSocketBonus(slot: string, bonusId: string): void {
     const bonus = this.socketBonusOptions().find((candidate) => candidate.id === bonusId);
     const item = this.hero().equipment.slots[slot];
@@ -463,31 +552,7 @@ export class HeroStoreService {
         return { ok: false, message: 'That JSON does not match the hero sheet structure yet.' };
       }
 
-      const nextHero: HeroSheet = {
-        ...INITIAL_HERO,
-        ...parsed,
-        attributes: {
-          ...INITIAL_HERO.attributes,
-          ...parsed.attributes,
-          health: {
-            ...INITIAL_HERO.attributes.health,
-            ...parsed.attributes?.health
-          }
-        },
-        equipment: {
-          slots: {
-            ...INITIAL_HERO.equipment.slots,
-            ...parsed.equipment?.slots
-          }
-        },
-        abilities: {
-          ...INITIAL_HERO.abilities,
-          ...parsed.abilities
-        },
-        backpack: parsed.backpack ?? INITIAL_HERO.backpack,
-        history: parsed.history ?? INITIAL_HERO.history,
-        updatedAt: new Date().toISOString()
-      };
+      const nextHero = this.mergeHeroWithDefaults(parsed, new Date().toISOString());
 
       this.heroState.set(this.syncItemAbilities(nextHero));
       this.addHistory('ability', 'Hero sheet imported from JSON.');
@@ -560,6 +625,78 @@ export class HeroStoreService {
     return { ok: true };
   }
 
+  private reequipBackpackStashItem(
+    entry: StashEntry & { itemType: 'backpack' }
+  ): StashActionResult {
+    if (this.hero().backpack.length >= 5) {
+      return { ok: false, message: 'The backpack is full. Free a slot before re-equipping this.' };
+    }
+
+    this.patchHero({
+      backpack: [...this.hero().backpack, structuredClone(entry.item)],
+      stash: this.hero().stash.filter((candidate) => candidate.id !== entry.id)
+    });
+
+    this.addHistory('stash', `${entry.item.name} returned to the backpack.`);
+    return { ok: true };
+  }
+
+  private reequipEquipmentStashItem(
+    entry: StashEntry & { itemType: 'equipment' }
+  ): StashActionResult {
+    const slot = entry.item.slot;
+
+    if (!(slot in this.hero().equipment.slots)) {
+      return { ok: false, message: 'That equipment slot no longer exists.' };
+    }
+
+    const equippedItem = this.hero().equipment.slots[slot];
+    const replacementEntry = equippedItem ? this.createEquipmentStashEntry(equippedItem) : null;
+
+    this.heroState.update((hero) => {
+      const remainingStash = hero.stash.filter((candidate) => candidate.id !== entry.id);
+      const nextStash = replacementEntry ? [replacementEntry, ...remainingStash] : remainingStash;
+
+      return this.syncItemAbilities({
+        ...hero,
+        equipment: {
+          slots: {
+            ...hero.equipment.slots,
+            [slot]: structuredClone(entry.item)
+          }
+        },
+        stash: nextStash,
+        updatedAt: new Date().toISOString()
+      });
+    });
+
+    this.addHistory(
+      'stash',
+      equippedItem
+        ? `${entry.item.name} re-equipped in ${slot}; ${equippedItem.name} moved to the safe house.`
+        : `${entry.item.name} re-equipped in ${slot}.`
+    );
+    return { ok: true };
+  }
+
+  private createEquipmentStashEntry(item: EquippedItem): StashEntry & { itemType: 'equipment' } {
+    return {
+      id: `stash-${this.createId()}`,
+      itemType: 'equipment',
+      item: structuredClone(item),
+      storedAt: new Date().toISOString()
+    };
+  }
+
+  private createBackpackStashEntry(item: BackpackItem): StashEntry & { itemType: 'backpack' } {
+    return {
+      id: `stash-${this.createId()}`,
+      itemType: 'backpack',
+      item: structuredClone(item),
+      storedAt: new Date().toISOString()
+    };
+  }
+
   private patchHero(patch: Partial<HeroSheet>): void {
     this.heroState.update((hero) => ({
       ...hero,
@@ -594,7 +731,7 @@ export class HeroStoreService {
     try {
       const parsed = JSON.parse(saved) as unknown;
       return this.isValidHeroSheet(parsed)
-        ? this.syncItemAbilities({ ...INITIAL_HERO, ...parsed })
+        ? this.syncItemAbilities(this.mergeHeroWithDefaults(parsed, parsed.updatedAt))
         : INITIAL_HERO;
     } catch {
       return INITIAL_HERO;
@@ -623,12 +760,52 @@ export class HeroStoreService {
         return [];
       }
 
-      return manualSaves
-        .slice(0, this.maxManualSaves)
-        .map((save) => ({ ...save, hero: this.syncItemAbilities(save.hero) }));
+      return manualSaves.slice(0, this.maxManualSaves).map((save) => ({
+        ...save,
+        hero: this.syncItemAbilities(this.mergeHeroWithDefaults(save.hero, save.hero.updatedAt))
+      }));
     } catch {
       return [];
     }
+  }
+
+  private mergeHeroWithDefaults(parsed: HeroSheet, updatedAt: string | undefined): HeroSheet {
+    return {
+      ...INITIAL_HERO,
+      ...parsed,
+      attributes: {
+        ...INITIAL_HERO.attributes,
+        ...parsed.attributes,
+        health: {
+          ...INITIAL_HERO.attributes.health,
+          ...parsed.attributes?.health
+        }
+      },
+      equipment: {
+        slots: {
+          ...INITIAL_HERO.equipment.slots,
+          ...parsed.equipment?.slots
+        }
+      },
+      abilities: {
+        ...INITIAL_HERO.abilities,
+        ...parsed.abilities
+      },
+      backpack: parsed.backpack ?? INITIAL_HERO.backpack,
+      stash: this.normalizeStashEntries(parsed.stash),
+      history: parsed.history ?? INITIAL_HERO.history,
+      updatedAt: updatedAt ?? INITIAL_HERO.updatedAt
+    };
+  }
+
+  private normalizeStashEntries(value: unknown): StashEntry[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    return value
+      .filter((entry): entry is StashEntry => this.isValidStashEntry(entry))
+      .slice(0, this.maxStashItems);
   }
 
   private syncItemAbilities(hero: HeroSheet): HeroSheet {
@@ -705,6 +882,46 @@ export class HeroStoreService {
       typeof value['createdAt'] === 'string' &&
       typeof value['updatedAt'] === 'string' &&
       this.isValidHeroSheet(value['hero'])
+    );
+  }
+
+  private isValidStashEntry(value: unknown): value is StashEntry {
+    if (!this.isRecord(value)) {
+      return false;
+    }
+
+    const itemType = value['itemType'];
+
+    return (
+      typeof value['id'] === 'string' &&
+      typeof value['storedAt'] === 'string' &&
+      ((itemType === 'equipment' && this.isValidEquippedItem(value['item'])) ||
+        (itemType === 'backpack' && this.isValidBackpackItem(value['item'])))
+    );
+  }
+
+  private isValidEquippedItem(value: unknown): value is EquippedItem {
+    if (!this.isRecord(value)) {
+      return false;
+    }
+
+    return (
+      typeof value['id'] === 'string' &&
+      typeof value['name'] === 'string' &&
+      typeof value['slot'] === 'string' &&
+      Array.isArray(value['grantedAbilityIds'])
+    );
+  }
+
+  private isValidBackpackItem(value: unknown): value is BackpackItem {
+    if (!this.isRecord(value)) {
+      return false;
+    }
+
+    return (
+      typeof value['id'] === 'string' &&
+      typeof value['name'] === 'string' &&
+      (value['kind'] === 'consumable' || value['kind'] === 'quest' || value['kind'] === 'misc')
     );
   }
 

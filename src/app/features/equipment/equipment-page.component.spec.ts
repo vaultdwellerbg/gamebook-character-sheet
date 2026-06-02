@@ -94,6 +94,49 @@ describe('EquipmentPageComponent', () => {
     expect(store.hero().equipment.slots['main-hand']).toBeNull();
   });
 
+  it('stashes an equipped item through the component action', () => {
+    component['stashItem']('main-hand');
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(store.hero().equipment.slots['main-hand']).toBeNull();
+    expect(store.hero().stash[0]?.item.name).toBe('Iron Sword');
+    expect(text).toContain('Item stored in the safe house.');
+  });
+
+  it('disables equipment stash actions when the safe house is full', () => {
+    store.stashEquipmentItem('main-hand');
+
+    for (const item of [...store.hero().backpack]) {
+      store.stashBackpackItem(item.id);
+    }
+
+    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' });
+    const smokeBomb = store.hero().backpack.find((item) => item.name === 'Smoke Bomb');
+    if (!smokeBomb) {
+      fail('Expected Smoke Bomb to be in the backpack.');
+      return;
+    }
+
+    store.stashBackpackItem(smokeBomb.id);
+    store.saveEquippedItem('head', {
+      name: 'Scout Hood',
+      bonuses: { speed: 1 },
+      grantedAbilityIds: []
+    });
+    fixture.detectChanges();
+
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const stashButton = nativeElement.querySelector(
+      'button[aria-label="Stash item from head"]'
+    ) as HTMLButtonElement | null;
+
+    expect(store.stashSlotsRemaining()).toBe(0);
+    expect(stashButton?.disabled).toBeTrue();
+    expect(nativeElement.textContent).toContain('Safe house is full.');
+  });
+
   it('opens and closes the item dialog for a slot', () => {
     component['openItemDialog']('head');
     fixture.detectChanges();

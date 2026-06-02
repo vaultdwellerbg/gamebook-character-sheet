@@ -24,6 +24,14 @@
   margin-top: 18px;
 }
 
+.status-note {
+  margin-top: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  background: rgba(255, 251, 242, 0.82);
+}
+
 .button-stack {
   display: flex;
   gap: 10px;
@@ -46,6 +54,11 @@ strong {
 
 p {
   margin-bottom: 0;
+  color: var(--ink-soft);
+}
+
+.empty-note {
+  margin-top: 10px;
   color: var(--ink-soft);
 }
 

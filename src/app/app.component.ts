@@ -16,6 +16,7 @@ export class AppComponent {
     { label: 'Character', path: '/character' },
     { label: 'Equipment', path: '/equipment' },
     { label: 'Backpack', path: '/backpack' },
+    { label: 'Stash', path: '/stash' },
     { label: 'Abilities', path: '/abilities' },
     { label: 'History', path: '/history' },
     { label: 'Settings', path: '/settings' }

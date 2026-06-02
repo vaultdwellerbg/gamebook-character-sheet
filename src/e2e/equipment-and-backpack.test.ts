@@ -1,6 +1,6 @@
 import { type Page } from 'playwright';
 import { expect, test } from 'vitest';
-import { expectTextMissing, expectTextVisible, openApp } from './playwright-harness';
+import { expectTextMissing, expectTextVisible, openApp, reopenApp } from './playwright-harness';
 
 test('editing an equipped item updates the slot summary and active item abilities', async () => {
   const page = await openApp('/equipment');
@@ -40,6 +40,38 @@ test('equipment hides socket bonus controls until custom bonus data is defined',
   await expect
     .poll(async () => await page.getByRole('button', { name: /Attach bonus/i }).count())
     .toBe(0);
+});
+
+test('safe house stashes and re-equips equipment and backpack items', async () => {
+  let page = await openApp('/equipment');
+
+  await page.getByRole('button', { name: 'Stash item from main hand' }).click();
+  await page.getByRole('link', { name: 'Stash' }).click();
+
+  await expectTextVisible('1/4 objects stored');
+  await expectTextVisible('Iron Sword');
+  await expectTextVisible('Equipment · main hand');
+
+  await page.getByRole('button', { name: 'Re-equip Iron Sword' }).click();
+  await expectTextVisible('0/4 objects stored');
+
+  await page.getByRole('link', { name: 'Equipment' }).click();
+  await expectTextVisible('Iron Sword');
+
+  await page.getByRole('link', { name: 'Backpack' }).click();
+  await page.getByRole('button', { name: 'Stash backpack item Flask of Healing' }).click();
+  await page.getByRole('link', { name: 'Stash' }).click();
+
+  await expectTextVisible('Flask of Healing');
+  await expectTextVisible('Backpack · consumable · 1 use');
+
+  page = await reopenApp('/stash');
+
+  await expectTextVisible('Flask of Healing');
+  await page.getByRole('button', { name: 'Re-equip Flask of Healing' }).click();
+  await page.getByRole('link', { name: 'Backpack' }).click();
+
+  await expectTextVisible('Flask of Healing');
 });
 
 test('backpack items can be added, edited, and removed through the dialog flow', async () => {

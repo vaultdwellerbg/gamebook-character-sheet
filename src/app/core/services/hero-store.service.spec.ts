@@ -237,6 +237,221 @@ describe('HeroStoreService', () => {
     expect(service.backpackSlotsRemaining()).toBe(1);
   });
 
+  it('stashes equipment and removes its active bonuses and abilities', () => {
+    expect(service.attributeBonusTotals().brawn).toBe(1);
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('bleed');
+
+    const result = service.stashEquipmentItem('main-hand');
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().equipment.slots['main-hand']).toBeNull();
+    expect(service.hero().stash.length).toBe(1);
+    expect(service.hero().stash[0]?.item.name).toBe('Iron Sword');
+    expect(service.attributeBonusTotals().brawn).toBe(0);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('bleed');
+    expect(service.stashSlotsRemaining()).toBe(3);
+  });
+
+  it('keeps socket bonus effects inactive while equipment is stashed and restores them on re-equip', () => {
+    service.attachSocketBonus('main-hand', 'swift-rune');
+    service.attachSocketBonus('main-hand', 'ember-dye');
+
+    expect(service.attributeBonusTotals().speed).toBe(1);
+    expect(service.attributeBonusTotals().brawn).toBe(1);
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('fire-aura');
+
+    expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
+
+    expect(service.attributeBonusTotals().speed).toBe(0);
+    expect(service.attributeBonusTotals().brawn).toBe(0);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('fire-aura');
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('bleed');
+
+    const entry = service.hero().stash[0];
+    if (!entry || entry.itemType !== 'equipment') {
+      fail('Expected Iron Sword to be stashed as equipment.');
+      return;
+    }
+
+    expect(service.reequipStashItem(entry.id).ok).toBeTrue();
+
+    expect(service.attributeBonusTotals().speed).toBe(1);
+    expect(service.attributeBonusTotals().brawn).toBe(1);
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('fire-aura');
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('bleed');
+  });
+
+  it('stashes backpack items and removes them from the backpack', () => {
+    const item = service.hero().backpack.find((candidate) => candidate.name === 'Flask of Healing');
+    if (!item) {
+      fail('Expected Flask of Healing to be in the backpack.');
+      return;
+    }
+
+    const result = service.stashBackpackItem(item.id);
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
+    expect(service.hero().stash[0]).toEqual(
+      jasmine.objectContaining({
+        itemType: 'backpack',
+        item: jasmine.objectContaining({ name: 'Flask of Healing' })
+      })
+    );
+  });
+
+  it('enforces the four-object safe house limit', () => {
+    expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
+
+    for (const item of [...service.hero().backpack]) {
+      expect(service.stashBackpackItem(item.id).ok).toBeTrue();
+    }
+
+    expect(service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' })).toBeTrue();
+    const smokeBomb = service.hero().backpack.find((item) => item.name === 'Smoke Bomb');
+    if (!smokeBomb) {
+      fail('Expected Smoke Bomb to be in the backpack.');
+      return;
+    }
+
+    expect(service.stashBackpackItem(smokeBomb.id).ok).toBeTrue();
+    expect(service.hero().stash.length).toBe(service.maxStashItems);
+    expect(service.stashSlotsRemaining()).toBe(0);
+
+    service.saveEquippedItem('head', {
+      name: 'Scout Hood',
+      bonuses: { speed: 1 },
+      grantedAbilityIds: []
+    });
+
+    const result = service.stashEquipmentItem('head');
+
+    expect(result.ok).toBeFalse();
+    expect(service.hero().equipment.slots['head']?.name).toBe('Scout Hood');
+  });
+
+  it('deletes stashed items without changing current equipment or backpack items', () => {
+    const item = service.hero().backpack[0];
+    const result = service.stashBackpackItem(item.id);
+
+    expect(result.ok).toBeTrue();
+
+    const entry = service.hero().stash[0];
+    if (!entry) {
+      fail('Expected a stashed item.');
+      return;
+    }
+
+    service.saveEquippedItem('head', {
+      name: 'Scout Hood',
+      bonuses: { speed: 1 },
+      grantedAbilityIds: []
+    });
+
+    const deleteResult = service.deleteStashItem(entry.id);
+
+    expect(deleteResult.ok).toBeTrue();
+    expect(service.hero().stash).toEqual([]);
+    expect(service.hero().equipment.slots['head']?.name).toBe('Scout Hood');
+    expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
+  });
+
+  it('re-equips stashed equipment into an empty slot', () => {
+    expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
+
+    const entry = service.hero().stash[0];
+    if (!entry || entry.itemType !== 'equipment') {
+      fail('Expected Iron Sword to be stashed as equipment.');
+      return;
+    }
+
+    const result = service.reequipStashItem(entry.id);
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().equipment.slots['main-hand']?.name).toBe('Iron Sword');
+    expect(service.hero().stash).toEqual([]);
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('bleed');
+  });
+
+  it('re-equips stashed equipment by swapping occupied equipment back into the safe house', () => {
+    expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
+
+    const entry = service.hero().stash[0];
+    if (!entry || entry.itemType !== 'equipment') {
+      fail('Expected Iron Sword to be stashed as equipment.');
+      return;
+    }
+
+    service.saveEquippedItem('main-hand', {
+      name: 'Oak Wand',
+      bonuses: { magic: 1 },
+      grantedAbilityIds: ['heal']
+    });
+
+    const result = service.reequipStashItem(entry.id);
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().equipment.slots['main-hand']?.name).toBe('Iron Sword');
+    expect(service.hero().stash.length).toBe(1);
+    expect(service.hero().stash[0]?.item.name).toBe('Oak Wand');
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('bleed');
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+  });
+
+  it('re-equips stashed backpack items only when the backpack has room', () => {
+    const item = service.hero().backpack[0];
+    expect(service.stashBackpackItem(item.id).ok).toBeTrue();
+
+    const entry = service.hero().stash[0];
+    if (!entry || entry.itemType !== 'backpack') {
+      fail('Expected Flask of Healing to be stashed as a backpack item.');
+      return;
+    }
+
+    const result = service.reequipStashItem(entry.id);
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().stash).toEqual([]);
+    expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeTrue();
+
+    expect(service.stashBackpackItem(item.id).ok).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' })).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' })).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable' })).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Torch Kit', kind: 'misc' })).toBeTrue();
+    expect(service.backpackSlotsRemaining()).toBe(0);
+
+    const blockedEntry = service.hero().stash[0];
+    if (!blockedEntry) {
+      fail('Expected a stashed backpack item.');
+      return;
+    }
+
+    const blockedResult = service.reequipStashItem(blockedEntry.id);
+
+    expect(blockedResult.ok).toBeFalse();
+    expect(service.hero().stash.length).toBe(1);
+    expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
+  });
+
+  it('returns failure results for invalid stash actions without changing the hero', () => {
+    const initialHero = service.hero();
+
+    expect(service.stashEquipmentItem('head')).toEqual(
+      jasmine.objectContaining({ ok: false, message: 'No item is equipped in that slot.' })
+    );
+    expect(service.stashBackpackItem('missing-backpack-item')).toEqual(
+      jasmine.objectContaining({ ok: false, message: 'That backpack item was not found.' })
+    );
+    expect(service.deleteStashItem('missing-stash-item')).toEqual(
+      jasmine.objectContaining({ ok: false, message: 'That safe house item was not found.' })
+    );
+    expect(service.reequipStashItem('missing-stash-item')).toEqual(
+      jasmine.objectContaining({ ok: false, message: 'That safe house item was not found.' })
+    );
+    expect(service.hero()).toEqual(initialHero);
+  });
+
   it('updates backpack item uses and notes in place', () => {
     const existingItem = service.hero().backpack.find((item) => item.name === 'Flask of Healing');
     if (!existingItem) {
@@ -274,6 +489,34 @@ describe('HeroStoreService', () => {
     expect(result.save.hero.gold).toBe(22);
     expect(service.manualSaves().length).toBe(1);
     expect(service.manualSaveSlotsRemaining()).toBe(4);
+  });
+
+  it('keeps stash contents in manual saves and restores them when loaded', () => {
+    const item = service.hero().backpack[0];
+    expect(service.stashBackpackItem(item.id).ok).toBeTrue();
+
+    const saveResult = service.createManualSave('With safe house item');
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    expect(saveResult.save.hero.stash[0]?.item.name).toBe(item.name);
+
+    const entry = service.hero().stash[0];
+    if (!entry) {
+      fail('Expected a stashed item.');
+      return;
+    }
+
+    expect(service.deleteStashItem(entry.id).ok).toBeTrue();
+    expect(service.hero().stash).toEqual([]);
+
+    const loadResult = service.loadManualSave(saveResult.save.id);
+
+    expect(loadResult.ok).toBeTrue();
+    expect(service.hero().stash[0]?.item.name).toBe(item.name);
+    expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
   });
 
   it('rejects empty manual save names', () => {
@@ -399,6 +642,127 @@ describe('HeroStoreService', () => {
     expect(result.ok).toBeTrue();
     expect(service.hero().path).toBe('rogue');
     expect(service.hero().gold).toBe(37);
+  });
+
+  it('exports and imports stash contents with the current hero state', () => {
+    expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
+    const exported = service.exportHero();
+
+    service.resetHero();
+
+    expect(service.hero().stash).toEqual([]);
+
+    const result = service.importHero(exported);
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().stash.length).toBe(1);
+    expect(service.hero().stash[0]).toEqual(
+      jasmine.objectContaining({
+        itemType: 'equipment',
+        item: jasmine.objectContaining({ name: 'Iron Sword' })
+      })
+    );
+    expect(service.hero().equipment.slots['main-hand']).toBeNull();
+  });
+
+  it('imports older hero JSON without stash data as an empty safe house', () => {
+    const legacyHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    delete legacyHero['stash'];
+
+    const result = service.importHero(JSON.stringify(legacyHero));
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().stash).toEqual([]);
+  });
+
+  it('loads older stored hero JSON without stash data as an empty safe house', () => {
+    const legacyHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    delete legacyHero['stash'];
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(storageKey, JSON.stringify(legacyHero));
+    TestBed.configureTestingModule({
+      providers: [HeroStoreService]
+    });
+
+    const freshService = TestBed.inject(HeroStoreService);
+
+    expect(freshService.hero().stash).toEqual([]);
+  });
+
+  it('normalizes invalid and over-capacity imported stash data', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    const ironSword = service.hero().equipment.slots['main-hand'];
+    if (!ironSword) {
+      fail('Expected Iron Sword to be equipped.');
+      return;
+    }
+
+    heroPayload['stash'] = [
+      {
+        id: 'invalid-stash-entry',
+        itemType: 'equipment',
+        storedAt: '2026-06-02T00:00:00.000Z',
+        item: { id: 'broken-item' }
+      },
+      ...Array.from({ length: 5 }, (_, index) => ({
+        id: `stash-${index + 1}`,
+        itemType: 'equipment',
+        storedAt: `2026-06-02T00:0${index}:00.000Z`,
+        item: {
+          ...ironSword,
+          id: `iron-sword-copy-${index + 1}`,
+          name: `Iron Sword Copy ${index + 1}`
+        }
+      }))
+    ];
+
+    const result = service.importHero(JSON.stringify(heroPayload));
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().stash.length).toBe(service.maxStashItems);
+    expect(service.hero().stash.map((entry) => entry.id)).toEqual([
+      'stash-1',
+      'stash-2',
+      'stash-3',
+      'stash-4'
+    ]);
+    expect(service.hero().stash.map((entry) => entry.item.name)).toEqual([
+      'Iron Sword Copy 1',
+      'Iron Sword Copy 2',
+      'Iron Sword Copy 3',
+      'Iron Sword Copy 4'
+    ]);
+  });
+
+  it('returns a failure when stashed equipment targets a missing equipment slot', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    const ironSword = service.hero().equipment.slots['main-hand'];
+    if (!ironSword) {
+      fail('Expected Iron Sword to be equipped.');
+      return;
+    }
+
+    heroPayload['stash'] = [
+      {
+        id: 'stash-missing-slot',
+        itemType: 'equipment',
+        storedAt: '2026-06-02T00:00:00.000Z',
+        item: {
+          ...ironSword,
+          slot: 'lost-slot'
+        }
+      }
+    ];
+
+    expect(service.importHero(JSON.stringify(heroPayload)).ok).toBeTrue();
+
+    const result = service.reequipStashItem('stash-missing-slot');
+
+    expect(result).toEqual(
+      jasmine.objectContaining({ ok: false, message: 'That equipment slot no longer exists.' })
+    );
+    expect(service.hero().stash[0]?.id).toBe('stash-missing-slot');
   });
 
   it('rejects malformed and invalid import payloads', () => {
