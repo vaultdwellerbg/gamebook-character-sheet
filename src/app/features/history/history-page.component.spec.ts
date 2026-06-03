@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HeroStoreService } from '../../core/services/hero-store.service';
 import { HistoryPageComponent } from './history-page.component';
 
 describe('HistoryPageComponent', () => {
@@ -25,5 +26,17 @@ describe('HistoryPageComponent', () => {
 
     expect(cards.length).toBeGreaterThan(0);
     expect(nativeElement.textContent).toContain('Hero sheet created with traveller defaults.');
+  });
+
+  it('renders code word history entries', () => {
+    const store = TestBed.inject(HeroStoreService);
+
+    expect(store.addCodeWord('Citadel')).toBeTrue();
+    fixture.detectChanges();
+
+    const nativeElement = fixture.nativeElement as HTMLElement;
+
+    expect(nativeElement.textContent).toContain('Code Words');
+    expect(nativeElement.textContent).toContain('Code word added: Citadel.');
   });
 });

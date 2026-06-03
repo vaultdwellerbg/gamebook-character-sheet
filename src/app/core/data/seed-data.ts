@@ -67,6 +67,8 @@ export const INITIAL_HERO: HeroSheet = {
     }
   },
   gold: 12,
+  codeWords: [],
+  notes: '',
   careerId: undefined,
   equipment: {
     slots: {

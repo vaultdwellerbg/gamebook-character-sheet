@@ -186,6 +186,103 @@ describe('CharacterPageComponent', () => {
     expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('12');
   });
 
+  it('renders code words and notes cards', () => {
+    const text = fixture.nativeElement.textContent as string;
+    const codeWordField = getCodeWordsCard().querySelector(
+      '.code-word-field'
+    ) as HTMLElement | null;
+    const input = getCodeWordInput();
+
+    expect(text).toContain('Code Words');
+    expect(text).not.toContain('No code words recorded yet.');
+    expect(codeWordField?.getAttribute('role')).toBe('group');
+    expect(codeWordField?.getAttribute('aria-label')).toBe('Code words');
+    expect(input.getAttribute('aria-label')).toBe('New code word');
+    expect(input.placeholder).toBe('New code word...');
+    expect(hasButton(getCodeWordsCard(), 'Add code word')).toBeFalse();
+    expect(text).toContain('Notes');
+    expect(getNotesTextarea().placeholder).toBe('Track story clues, reminders, or quest notes.');
+  });
+
+  it('adds a trimmed code word from the chip input and clears the input', () => {
+    const input = getCodeWordInput();
+
+    input.value = '  Dragon  ';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(store.hero().codeWords).toEqual(['Dragon']);
+    expect(getCodeWordsCard().textContent).toContain('Dragon');
+    expect(input.value).toBe('');
+  });
+
+  it('adds a code word when pressing Enter', () => {
+    const input = getCodeWordInput();
+
+    input.value = 'Citadel';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(store.hero().codeWords).toEqual(['Citadel']);
+    expect(getCodeWordsCard().textContent).toContain('Citadel');
+  });
+
+  it('prevents duplicate code words case-insensitively', () => {
+    const input = getCodeWordInput();
+
+    expect(store.addCodeWord('Dragon')).toBeTrue();
+    fixture.detectChanges();
+
+    input.value = 'dragon';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(store.hero().codeWords).toEqual(['Dragon']);
+    expect(getCodeWordsCard().querySelectorAll('.code-word-chip').length).toBe(1);
+    expect(input.value).toBe('dragon');
+  });
+
+  it('ignores whitespace-only code words from the chip input', () => {
+    const historyCount = store.hero().history.length;
+    const input = getCodeWordInput();
+
+    input.value = '   ';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(store.hero().codeWords).toEqual([]);
+    expect(store.hero().history.length).toBe(historyCount);
+    expect(getCodeWordsCard().querySelectorAll('.code-word-chip').length).toBe(0);
+    expect(input.value).toBe('   ');
+  });
+
+  it('removes a code word from the card', () => {
+    expect(store.addCodeWord('Dragon')).toBeTrue();
+    fixture.detectChanges();
+
+    getButton(getCodeWordsCard(), 'Remove code word Dragon').click();
+    fixture.detectChanges();
+
+    expect(store.hero().codeWords).toEqual([]);
+    expect(getCodeWordsCard().querySelectorAll('.code-word-chip').length).toBe(0);
+    expect(getCodeWordInput().placeholder).toBe('New code word...');
+  });
+
+  it('updates notes from the textarea and preserves multiline text', () => {
+    const textarea = getNotesTextarea();
+
+    textarea.value = 'First clue\nSecond clue  ';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(store.hero().notes).toBe('First clue\nSecond clue  ');
+    expect(getNotesTextarea().value).toBe('First clue\nSecond clue  ');
+  });
+
   function getAttributeCard(label: string): HTMLElement {
     const cards = Array.from(
       fixture.nativeElement.querySelectorAll('.attributes article')
@@ -199,8 +296,45 @@ describe('CharacterPageComponent', () => {
     return card;
   }
 
+  function getPageCard(label: string): HTMLElement {
+    const cards = Array.from(
+      fixture.nativeElement.querySelectorAll('.page-grid > .card')
+    ) as HTMLElement[];
+    const card = cards.find((candidate) => candidate.textContent?.includes(label));
+
+    if (!card) {
+      throw new Error(`Expected ${label} card to render.`);
+    }
+
+    return card;
+  }
+
   function getGoldCard(): HTMLElement {
     return getAttributeCard('Gold');
+  }
+
+  function getCodeWordsCard(): HTMLElement {
+    return getPageCard('Code Words');
+  }
+
+  function getCodeWordInput(): HTMLInputElement {
+    const input = getCodeWordsCard().querySelector('input');
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error('Expected the code word input to render.');
+    }
+
+    return input;
+  }
+
+  function getNotesTextarea(): HTMLTextAreaElement {
+    const textarea = getPageCard('Notes').querySelector('textarea');
+
+    if (!(textarea instanceof HTMLTextAreaElement)) {
+      throw new Error('Expected the notes textarea to render.');
+    }
+
+    return textarea;
   }
 
   function getGoldInput(): HTMLInputElement {
@@ -225,6 +359,14 @@ describe('CharacterPageComponent', () => {
     }
 
     return button;
+  }
+
+  function hasButton(card: HTMLElement, accessibleName: string): boolean {
+    return Array.from(card.querySelectorAll('button')).some(
+      (candidate) =>
+        candidate.getAttribute('aria-label') === accessibleName ||
+        candidate.textContent?.trim() === accessibleName
+    );
   }
 
   function submitGoldInput(value: string): HTMLInputElement {

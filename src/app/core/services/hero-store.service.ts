@@ -204,6 +204,44 @@ export class HeroStoreService {
     return true;
   }
 
+  addCodeWord(value: string): boolean {
+    const codeWord = this.normalizeCodeWord(value);
+
+    if (!codeWord || this.hasCodeWord(codeWord)) {
+      return false;
+    }
+
+    this.patchHero({ codeWords: [...this.hero().codeWords, codeWord] });
+    this.addHistory('codeWords', `Code word added: ${codeWord}.`);
+    return true;
+  }
+
+  removeCodeWord(value: string): boolean {
+    const codeWord = this.normalizeCodeWord(value);
+    const existingCodeWord = this.findCodeWord(codeWord);
+
+    if (!codeWord || !existingCodeWord) {
+      return false;
+    }
+
+    this.patchHero({
+      codeWords: this.hero().codeWords.filter(
+        (candidate) => candidate.toLowerCase() !== codeWord.toLowerCase()
+      )
+    });
+    this.addHistory('codeWords', `Code word removed: ${existingCodeWord}.`);
+    return true;
+  }
+
+  updateHeroNotes(value: string): boolean {
+    if (value === this.hero().notes) {
+      return false;
+    }
+
+    this.patchHero({ notes: value });
+    return true;
+  }
+
   adjustAttribute(attribute: CoreAttributeKey, amount: number): boolean {
     const currentValue = this.hero().attributes[attribute];
     const nextValue = Math.max(0, currentValue + amount);
@@ -793,6 +831,8 @@ export class HeroStoreService {
       },
       backpack: parsed.backpack ?? INITIAL_HERO.backpack,
       stash: this.normalizeStashEntries(parsed.stash),
+      codeWords: this.normalizeCodeWords(parsed.codeWords),
+      notes: typeof parsed.notes === 'string' ? parsed.notes : INITIAL_HERO.notes,
       history: parsed.history ?? INITIAL_HERO.history,
       updatedAt: updatedAt ?? INITIAL_HERO.updatedAt
     };
@@ -806,6 +846,29 @@ export class HeroStoreService {
     return value
       .filter((entry): entry is StashEntry => this.isValidStashEntry(entry))
       .slice(0, this.maxStashItems);
+  }
+
+  private normalizeCodeWords(value: unknown): string[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    const seen = new Set<string>();
+    const codeWords: string[] = [];
+
+    value.forEach((candidate) => {
+      const codeWord = typeof candidate === 'string' ? this.normalizeCodeWord(candidate) : '';
+      const key = codeWord.toLowerCase();
+
+      if (!codeWord || seen.has(key)) {
+        return;
+      }
+
+      seen.add(key);
+      codeWords.push(codeWord);
+    });
+
+    return codeWords;
   }
 
   private syncItemAbilities(hero: HeroSheet): HeroSheet {
@@ -857,6 +920,19 @@ export class HeroStoreService {
     }
 
     return Math.max(0, Math.trunc(amount));
+  }
+
+  private normalizeCodeWord(value: string): string {
+    return value.trim();
+  }
+
+  private hasCodeWord(value: string): boolean {
+    return Boolean(this.findCodeWord(value));
+  }
+
+  private findCodeWord(value: string): string | undefined {
+    const key = value.toLowerCase();
+    return this.hero().codeWords.find((codeWord) => codeWord.toLowerCase() === key);
   }
 
   private isValidHeroSheet(value: unknown): value is HeroSheet {

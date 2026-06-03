@@ -57,6 +57,8 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Starting hero preset with `health: 30` and the other attributes at `0`
 - Quick increment and decrement controls for tracked values
 - Separate display for current and bonus-derived values where useful
+- Code words tracked as unique hero-level keywords
+- Freeform hero notes for story clues and reminders
 
 ### Equipment and backpack
 
@@ -93,6 +95,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Up to five named manual save snapshots
 - Manual export and import as JSON
 - Stash contents are part of the hero state and are included in autosave, manual saves, import, and export
+- Code words and hero notes are part of the hero state and are included in autosave, manual saves, import, and export
 
 ## Later-Build Features
 
@@ -184,6 +187,8 @@ export interface HeroSheet {
   careerId?: string;
   attributes: AttributeBlock;
   gold: number;
+  codeWords: string[];
+  notes: string;
   equipment: EquipmentLoadout;
   backpack: BackpackItem[];
   stash: StashEntry[];
@@ -329,6 +334,8 @@ Because of that, the app should treat ability entries as structured data rather 
 - Active abilities are computed from the selected career, equipped items, active set bonuses, and item socket bonuses
 - Changing career removes the previous career's abilities and applies the new pair automatically
 - The sheet always shows path and current career together at the top
+- Code words are stored uniquely with case-insensitive duplicate prevention
+- Hero notes preserve multiline text and update the live sheet as the player types
 - Ability detail cards surface usage limits and linked glossary references
 - Set abilities only activate when all required items in the set are equipped
 - Equipment can hold up to three special item bonuses such as runes, glyphs, or dyes
@@ -362,6 +369,8 @@ Because of that, the app should treat ability entries as structured data rather 
 - Full attribute grid
 - Path and career panel
 - Active special abilities summary
+- Code words card with add and remove actions
+- Notes card with a freeform multiline textarea
 
 ### Equipment screen
 

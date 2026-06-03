@@ -1,20 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
-import { CoreAttributeKey } from '../../core/models/hero.models';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal
+} from '@angular/core';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
-
-const ATTRIBUTE_KEYS: readonly CoreAttributeKey[] = ['speed', 'brawn', 'magic', 'armour'];
-
-interface AttributeCardView {
-  key: CoreAttributeKey;
-  base: number;
-  bonus: number;
-  total: number;
-  canDecrease: boolean;
-  bonusHint?: string;
-  tooltipId?: string;
-}
+import { buildAttributeCards } from './character-page.models';
 
 @Component({
   selector: 'app-character-page',
@@ -26,25 +21,10 @@ interface AttributeCardView {
 export class CharacterPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly goldInputValue = linkedSignal(() => String(this.store.hero().gold));
-  protected readonly attributes = computed<AttributeCardView[]>(() => {
-    const heroAttributes = this.store.hero().attributes;
-    const bonusTotals = this.store.attributeBonusTotals();
-
-    return ATTRIBUTE_KEYS.map((key) => {
-      const base = heroAttributes[key];
-      const bonus = bonusTotals[key];
-
-      return {
-        key,
-        base,
-        bonus,
-        total: base + bonus,
-        canDecrease: base > 0,
-        bonusHint: bonus > 0 ? `${base} base + ${bonus} bonus` : undefined,
-        tooltipId: bonus > 0 ? `${key}-bonus-tooltip` : undefined
-      };
-    });
-  });
+  protected readonly codeWordInputValue = signal('');
+  protected readonly attributes = computed(() =>
+    buildAttributeCards(this.store.hero().attributes, this.store.attributeBonusTotals())
+  );
 
   protected updatePath(event: Event): void {
     const path = getControlValue(event);
@@ -77,5 +57,29 @@ export class CharacterPageComponent {
     if (input) {
       input.value = resetValue;
     }
+  }
+
+  protected updateCodeWordInput(event: Event): void {
+    this.codeWordInputValue.set(getControlValue(event));
+  }
+
+  protected addCodeWord(input?: HTMLInputElement): void {
+    if (!this.store.addCodeWord(this.codeWordInputValue())) {
+      return;
+    }
+
+    this.codeWordInputValue.set('');
+
+    if (input) {
+      input.value = '';
+    }
+  }
+
+  protected removeCodeWord(codeWord: string): void {
+    this.store.removeCodeWord(codeWord);
+  }
+
+  protected updateNotes(event: Event): void {
+    this.store.updateHeroNotes(getControlValue(event));
   }
 }

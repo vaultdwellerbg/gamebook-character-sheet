@@ -1,6 +1,19 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { type HistoryEntry } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+
+const HISTORY_TYPE_LABELS: Record<HistoryEntry['type'], string> = {
+  attribute: 'Attribute',
+  gold: 'Gold',
+  codeWords: 'Code Words',
+  equipment: 'Equipment',
+  backpack: 'Backpack',
+  stash: 'Stash',
+  path: 'Path',
+  career: 'Career',
+  ability: 'Ability'
+};
 
 @Component({
   selector: 'app-history-page',
@@ -10,7 +23,7 @@ import { HeroStoreService } from '../../core/services/hero-store.service';
     <section class="history-stack">
       @for (entry of store.hero().history; track entry.id) {
         <article class="history-card">
-          <span>{{ entry.type | titlecase }}</span>
+          <span>{{ historyTypeLabel(entry.type) }}</span>
           <strong>{{ entry.message }}</strong>
           <p>{{ entry.createdAt | date: 'medium' }}</p>
         </article>
@@ -54,4 +67,8 @@ import { HeroStoreService } from '../../core/services/hero-store.service';
 })
 export class HistoryPageComponent {
   protected readonly store = inject(HeroStoreService);
+
+  protected historyTypeLabel(type: HistoryEntry['type']): string {
+    return HISTORY_TYPE_LABELS[type];
+  }
 }

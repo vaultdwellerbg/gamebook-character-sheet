@@ -115,7 +115,16 @@ export interface CareerDefinition {
 
 export interface HistoryEntry {
   id: string;
-  type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'stash' | 'path' | 'career' | 'ability';
+  type:
+    | 'attribute'
+    | 'gold'
+    | 'codeWords'
+    | 'equipment'
+    | 'backpack'
+    | 'stash'
+    | 'path'
+    | 'career'
+    | 'ability';
   message: string;
   createdAt: string;
 }
@@ -127,6 +136,8 @@ export interface HeroSheet {
   careerId?: string;
   attributes: AttributeBlock;
   gold: number;
+  codeWords: string[];
+  notes: string;
   equipment: EquipmentLoadout;
   backpack: BackpackItem[];
   stash: StashEntry[];

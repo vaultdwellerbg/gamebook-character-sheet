@@ -88,6 +88,37 @@ test('character gold input updates the live sheet and persists manual totals', a
   await expectBannerToContain('27');
 });
 
+test('character code words and notes update the live sheet and persist', async () => {
+  const page = await openApp('/character');
+  const codeWordsCard = page.locator('.card').filter({ hasText: 'Code Words' });
+  const notesCard = page.locator('.card').filter({ hasText: 'Notes' });
+  const codeWordInput = codeWordsCard.getByRole('textbox', { name: 'New code word' });
+
+  await expect
+    .poll(async () => await codeWordsCard.getByRole('button', { name: 'Add code word' }).count())
+    .toBe(0);
+
+  await codeWordInput.fill('  Dragon  ');
+  await codeWordInput.press('Enter');
+  await expectTextVisible('Dragon');
+
+  await codeWordsCard.getByRole('button', { name: 'Remove code word Dragon' }).click();
+  await expectTextMissing('Dragon');
+
+  await codeWordInput.fill('Citadel');
+  await codeWordInput.press('Enter');
+  await notesCard.getByRole('textbox', { name: 'Hero notes' }).fill('First clue\nSecond clue');
+
+  const reopenedPage = await reopenApp('/character');
+  const reopenedNotes = reopenedPage
+    .locator('.card')
+    .filter({ hasText: 'Notes' })
+    .getByRole('textbox', { name: 'Hero notes' });
+
+  await expectTextVisible('Citadel');
+  await expect.poll(async () => await reopenedNotes.inputValue()).toBe('First clue\nSecond clue');
+});
+
 test('the glossary search stays broad while the type filter narrows results', async () => {
   const page = await openApp('/abilities');
 

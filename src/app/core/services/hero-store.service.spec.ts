@@ -23,6 +23,8 @@ describe('HeroStoreService', () => {
   it('starts with traveller defaults', () => {
     expect(service.hero().path).toBe('traveller');
     expect(service.hero().attributes.health.current).toBe(30);
+    expect(service.hero().codeWords).toEqual([]);
+    expect(service.hero().notes).toBe('');
     expect(service.availableCareers()).toEqual([]);
   });
 
@@ -92,6 +94,56 @@ describe('HeroStoreService', () => {
 
     expect(service.setGold(Number.NaN)).toBeFalse();
     expect(service.hero().gold).toBe(0);
+    expect(service.hero().history.length).toBe(historyCount);
+  });
+
+  it('adds trimmed code words and rejects empty or duplicate values without history', () => {
+    const historyCount = service.hero().history.length;
+
+    expect(service.addCodeWord('  Dragon  ')).toBeTrue();
+
+    expect(service.hero().codeWords).toEqual(['Dragon']);
+    expect(service.hero().history.length).toBe(historyCount + 1);
+    expect(service.hero().history[0]?.message).toBe('Code word added: Dragon.');
+
+    const unchangedHistoryCount = service.hero().history.length;
+
+    expect(service.addCodeWord('dragon')).toBeFalse();
+    expect(service.addCodeWord('   ')).toBeFalse();
+    expect(service.hero().codeWords).toEqual(['Dragon']);
+    expect(service.hero().history.length).toBe(unchangedHistoryCount);
+  });
+
+  it('removes code words case-insensitively and records the stored display value', () => {
+    service.addCodeWord('Dragon');
+    const historyCount = service.hero().history.length;
+
+    expect(service.removeCodeWord('dragon')).toBeTrue();
+
+    expect(service.hero().codeWords).toEqual([]);
+    expect(service.hero().history.length).toBe(historyCount + 1);
+    expect(service.hero().history[0]?.message).toBe('Code word removed: Dragon.');
+
+    const unchangedHistoryCount = service.hero().history.length;
+
+    expect(service.removeCodeWord('missing')).toBeFalse();
+    expect(service.hero().history.length).toBe(unchangedHistoryCount);
+  });
+
+  it('updates hero notes without trimming or adding history', () => {
+    const historyCount = service.hero().history.length;
+    const updatedAt = service.hero().updatedAt;
+
+    expect(service.updateHeroNotes('First clue\nSecond clue  ')).toBeTrue();
+
+    expect(service.hero().notes).toBe('First clue\nSecond clue  ');
+    expect(service.hero().updatedAt).not.toBe(updatedAt);
+    expect(service.hero().history.length).toBe(historyCount);
+
+    const unchangedUpdatedAt = service.hero().updatedAt;
+
+    expect(service.updateHeroNotes('First clue\nSecond clue  ')).toBeFalse();
+    expect(service.hero().updatedAt).toBe(unchangedUpdatedAt);
     expect(service.hero().history.length).toBe(historyCount);
   });
 
@@ -519,6 +571,29 @@ describe('HeroStoreService', () => {
     expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
   });
 
+  it('keeps code words and notes in manual saves and restores them when loaded', () => {
+    expect(service.addCodeWord('Citadel')).toBeTrue();
+    expect(service.updateHeroNotes('Ask the archivist about the sealed gate.')).toBeTrue();
+
+    const saveResult = service.createManualSave('With story state');
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    expect(saveResult.save.hero.codeWords).toEqual(['Citadel']);
+    expect(saveResult.save.hero.notes).toBe('Ask the archivist about the sealed gate.');
+
+    expect(service.removeCodeWord('citadel')).toBeTrue();
+    expect(service.updateHeroNotes('Changed notes')).toBeTrue();
+
+    const loadResult = service.loadManualSave(saveResult.save.id);
+
+    expect(loadResult.ok).toBeTrue();
+    expect(service.hero().codeWords).toEqual(['Citadel']);
+    expect(service.hero().notes).toBe('Ask the archivist about the sealed gate.');
+  });
+
   it('rejects empty manual save names', () => {
     const result = service.createManualSave('   ');
 
@@ -633,15 +708,21 @@ describe('HeroStoreService', () => {
   it('exports and imports hero JSON', () => {
     service.updatePath('rogue');
     service.setGold(37);
+    service.addCodeWord('Harbinger');
+    service.updateHeroNotes('Keep the silver key hidden.');
     const exported = service.exportHero();
 
     service.updatePath('traveller');
     service.setGold(0);
+    service.removeCodeWord('harbinger');
+    service.updateHeroNotes('');
     const result = service.importHero(exported);
 
     expect(result.ok).toBeTrue();
     expect(service.hero().path).toBe('rogue');
     expect(service.hero().gold).toBe(37);
+    expect(service.hero().codeWords).toEqual(['Harbinger']);
+    expect(service.hero().notes).toBe('Keep the silver key hidden.');
   });
 
   it('exports and imports stash contents with the current hero state', () => {
@@ -668,16 +749,34 @@ describe('HeroStoreService', () => {
   it('imports older hero JSON without stash data as an empty safe house', () => {
     const legacyHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
     delete legacyHero['stash'];
+    delete legacyHero['codeWords'];
+    delete legacyHero['notes'];
 
     const result = service.importHero(JSON.stringify(legacyHero));
 
     expect(result.ok).toBeTrue();
     expect(service.hero().stash).toEqual([]);
+    expect(service.hero().codeWords).toEqual([]);
+    expect(service.hero().notes).toBe('');
+  });
+
+  it('normalizes malformed imported code words and invalid notes', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    heroPayload['codeWords'] = ['  Dragon  ', 'dragon', '', '   ', 42, null, 'Citadel'];
+    heroPayload['notes'] = 123;
+
+    const result = service.importHero(JSON.stringify(heroPayload));
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().codeWords).toEqual(['Dragon', 'Citadel']);
+    expect(service.hero().notes).toBe('');
   });
 
   it('loads older stored hero JSON without stash data as an empty safe house', () => {
     const legacyHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
     delete legacyHero['stash'];
+    delete legacyHero['codeWords'];
+    delete legacyHero['notes'];
 
     TestBed.resetTestingModule();
     localStorage.setItem(storageKey, JSON.stringify(legacyHero));
@@ -688,6 +787,25 @@ describe('HeroStoreService', () => {
     const freshService = TestBed.inject(HeroStoreService);
 
     expect(freshService.hero().stash).toEqual([]);
+    expect(freshService.hero().codeWords).toEqual([]);
+    expect(freshService.hero().notes).toBe('');
+  });
+
+  it('normalizes malformed stored code words and invalid notes', () => {
+    const storedHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    storedHero['codeWords'] = ['  Harbor  ', 'harbor', false, 'Gate', ''];
+    storedHero['notes'] = null;
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(storageKey, JSON.stringify(storedHero));
+    TestBed.configureTestingModule({
+      providers: [HeroStoreService]
+    });
+
+    const freshService = TestBed.inject(HeroStoreService);
+
+    expect(freshService.hero().codeWords).toEqual(['Harbor', 'Gate']);
+    expect(freshService.hero().notes).toBe('');
   });
 
   it('normalizes invalid and over-capacity imported stash data', () => {

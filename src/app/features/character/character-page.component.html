@@ -106,4 +106,47 @@
       </article>
     </div>
   </article>
+
+  <article class="card">
+    <p class="section-label">Code Words</p>
+    <div class="code-word-field" role="group" aria-label="Code words">
+      @for (codeWord of store.hero().codeWords; track codeWord) {
+        <span class="code-word-chip">
+          <span class="code-word-text">{{ codeWord }}</span>
+          <button
+            type="button"
+            class="code-word-remove"
+            [attr.aria-label]="'Remove code word ' + codeWord"
+            (click)="removeCodeWord(codeWord)"
+          >
+            x
+          </button>
+        </span>
+      }
+
+      <input
+        #codeWordInput
+        class="code-word-input"
+        type="text"
+        placeholder="New code word..."
+        aria-label="New code word"
+        [value]="codeWordInputValue()"
+        (input)="updateCodeWordInput($event)"
+        (keydown.enter)="addCodeWord(codeWordInput); $event.preventDefault()"
+      />
+    </div>
+  </article>
+
+  <article class="card card-wide">
+    <p class="section-label">Notes</p>
+    <label class="notes-field">
+      <span>Hero notes</span>
+      <textarea
+        rows="8"
+        placeholder="Track story clues, reminders, or quest notes."
+        [value]="store.hero().notes"
+        (input)="updateNotes($event)"
+      ></textarea>
+    </label>
+  </article>
 </section>
