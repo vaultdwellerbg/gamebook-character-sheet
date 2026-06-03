@@ -85,6 +85,26 @@ describe('BackpackPageComponent', () => {
     expect(text).toContain('Item stored in the safe house.');
   });
 
+  it('renders item actions as accessible icon buttons', () => {
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const flaskActions = [
+      'Edit backpack item Flask of Healing',
+      'Stash backpack item Flask of Healing',
+      'Remove backpack item Flask of Healing'
+    ];
+
+    flaskActions.forEach((label) => {
+      const button = nativeElement.querySelector(
+        `button[aria-label="${label}"]`
+      ) as HTMLButtonElement | null;
+
+      expect(button).not.toBeNull();
+      expect(button?.classList.contains('item-action')).toBeTrue();
+      expect(button?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      expect(button?.textContent?.trim()).toBe('');
+    });
+  });
+
   it('disables backpack stash actions when the safe house is full', () => {
     store.stashEquipmentItem('main-hand');
 

@@ -27,30 +27,31 @@
         <strong>{{ slot.name }}</strong>
         <p>{{ slot.detail }}</p>
         @if (slot.itemId) {
-          <div class="button-stack">
+          <div class="item-actions" [attr.aria-label]="'Actions for ' + slot.name">
             <button
               type="button"
+              class="item-action item-action--primary"
               [attr.aria-label]="'Edit backpack item ' + slot.name"
               (click)="openEditDialog(slot.itemId)"
             >
-              Edit
+              <app-icon name="edit" />
             </button>
             <button
               type="button"
-              class="ghost-button"
+              class="item-action item-action--muted"
               [attr.aria-label]="'Stash backpack item ' + slot.name"
               (click)="stashItem(slot.itemId)"
               [disabled]="store.stashSlotsRemaining() === 0"
             >
-              Stash
+              <app-icon name="stash" />
             </button>
             <button
               type="button"
-              class="ghost-button"
+              class="item-action item-action--danger"
               [attr.aria-label]="'Remove backpack item ' + slot.name"
               (click)="removeItem(slot.itemId)"
             >
-              Remove
+              <app-icon name="remove" />
             </button>
           </div>
           @if (store.stashSlotsRemaining() === 0) {

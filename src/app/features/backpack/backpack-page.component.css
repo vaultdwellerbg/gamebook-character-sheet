@@ -32,11 +32,12 @@
   background: rgba(255, 251, 242, 0.82);
 }
 
-.button-stack {
-  display: flex;
-  gap: 10px;
+.item-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: 8px;
+  justify-content: start;
   margin-top: 14px;
-  flex-wrap: wrap;
 }
 
 .slots {
@@ -84,9 +85,21 @@ button {
   white-space: nowrap;
 }
 
-.ghost-button {
-  margin-top: 14px;
+.item-action {
+  display: inline-grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  padding: 0;
+}
+
+.item-action--muted {
   background: rgba(51, 37, 26, 0.84);
+}
+
+.item-action--danger {
+  background: linear-gradient(135deg, #79301d, #47180c);
 }
 
 button:disabled {
@@ -108,9 +121,5 @@ button:disabled {
 
   .add-panel {
     display: grid;
-  }
-
-  .button-stack {
-    flex-direction: column;
   }
 }

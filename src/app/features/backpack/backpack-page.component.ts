@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { BackpackItemInput } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
+import { AppIconComponent } from '../../shared/ui/app-icon.component';
 import { BackpackItemDialogComponent } from './backpack-item-dialog.component';
 
 @Component({
   selector: 'app-backpack-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BackpackItemDialogComponent],
+  imports: [AppIconComponent, BackpackItemDialogComponent],
   templateUrl: './backpack-page.component.html',
   styleUrl: './backpack-page.component.css'
 })
