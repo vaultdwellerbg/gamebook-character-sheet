@@ -28,7 +28,7 @@ test('boots with the seeded hero and navigates through every current page', asyn
   await expectTextVisible('Hero sheet created with traveller defaults.');
 
   await page.getByRole('link', { name: 'Settings' }).click();
-  await expectTextVisible('Autosave is on');
+  await expectTextVisible('Named checkpoints');
 });
 
 test('character controls update hero vitals and history on the live sheet', async () => {

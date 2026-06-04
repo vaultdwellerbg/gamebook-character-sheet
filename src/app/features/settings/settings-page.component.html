@@ -1,13 +1,8 @@
-<section class="settings-grid">
-  <article class="card">
-    <p class="section-label">Local Storage</p>
-    <h2>Autosave is on</h2>
-    <p>The app stores the hero sheet in browser storage after each meaningful update.</p>
-    @if (message(); as notice) {
-      <p class="notice" role="status">{{ notice }}</p>
-    }
-  </article>
+@if (message(); as notice) {
+  <p class="status-note" role="status">{{ notice }}</p>
+}
 
+<section class="settings-grid">
   <article class="card card-wide">
     <p class="section-label">Manual Saves</p>
     <h2>Named checkpoints</h2>

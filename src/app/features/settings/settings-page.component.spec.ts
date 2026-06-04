@@ -38,6 +38,7 @@ describe('SettingsPageComponent', () => {
 
     expect(component['importText']()).toBe('{');
     expect(component['message']()).toContain('could not be parsed');
+    expect(getStatusMessage().textContent).toContain('could not be parsed');
   });
 
   it('clears import text and message', () => {
@@ -171,5 +172,15 @@ describe('SettingsPageComponent', () => {
     }
 
     return button;
+  }
+
+  function getStatusMessage(): HTMLElement {
+    const status = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement | null;
+
+    if (!status) {
+      throw new Error('Expected the settings status message to render.');
+    }
+
+    return status;
   }
 });
