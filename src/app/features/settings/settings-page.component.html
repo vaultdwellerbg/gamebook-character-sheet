@@ -38,7 +38,7 @@
           <li>
             <div>
               <strong>{{ save.name }}</strong>
-              <span>{{ save.hero.name }} · {{ describeManualSave(save) }}</span>
+              <span>{{ save.hero.name || 'Unnamed Hero' }} · {{ describeManualSave(save) }}</span>
               <small>Saved {{ formatDateTime(save.updatedAt) }}</small>
             </div>
             <div class="button-row">

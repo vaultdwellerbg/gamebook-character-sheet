@@ -155,6 +155,15 @@ export class HeroStoreService {
     });
   }
 
+  updateHeroName(value: string): boolean {
+    if (value === this.hero().name) {
+      return false;
+    }
+
+    this.patchHero({ name: value });
+    return true;
+  }
+
   updatePath(path: HeroPath): void {
     this.heroState.update((hero) => {
       const nextCareer = hero.careerId

@@ -2,10 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
+import { HeroStoreService } from './core/services/hero-store.service';
 
 describe('AppComponent', () => {
   const storageKey = 'gamebook-character-sheet.hero';
   let fixture: ComponentFixture<AppComponent>;
+  let store: HeroStoreService;
 
   beforeEach(async () => {
     localStorage.removeItem(storageKey);
@@ -15,6 +17,7 @@ describe('AppComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(AppComponent);
+    store = TestBed.inject(HeroStoreService);
     fixture.detectChanges();
   });
 
@@ -30,5 +33,12 @@ describe('AppComponent', () => {
     expect(text).toContain('Character');
     expect(text).toContain('Stash');
     expect(text).toContain('Settings');
+  });
+
+  it('shows a fallback heading when the hero name is blank', () => {
+    store.updateHeroName('');
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Unnamed Hero');
   });
 });

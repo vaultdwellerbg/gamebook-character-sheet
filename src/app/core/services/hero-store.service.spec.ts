@@ -28,6 +28,27 @@ describe('HeroStoreService', () => {
     expect(service.availableCareers()).toEqual([]);
   });
 
+  it('updates hero name exactly without adding history', () => {
+    const historyCount = service.hero().history.length;
+    const updatedAt = service.hero().updatedAt;
+
+    expect(service.updateHeroName('Mira Vale')).toBeTrue();
+
+    expect(service.hero().name).toBe('Mira Vale');
+    expect(service.hero().updatedAt).not.toBe(updatedAt);
+    expect(service.hero().history.length).toBe(historyCount);
+
+    const unchangedUpdatedAt = service.hero().updatedAt;
+
+    expect(service.updateHeroName('Mira Vale')).toBeFalse();
+    expect(service.hero().updatedAt).toBe(unchangedUpdatedAt);
+    expect(service.hero().history.length).toBe(historyCount);
+
+    expect(service.updateHeroName('')).toBeTrue();
+    expect(service.hero().name).toBe('');
+    expect(service.hero().history.length).toBe(historyCount);
+  });
+
   it('exposes path-specific careers and career abilities', () => {
     service.updatePath('warrior');
 

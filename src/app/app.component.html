@@ -2,7 +2,7 @@
   <header class="hero-banner">
     <div>
       <p class="eyebrow">DestinyQuest Tracker</p>
-      <h1>{{ store.hero().name }}</h1>
+      <h1>{{ store.hero().name || 'Unnamed Hero' }}</h1>
       <p class="subtitle">
         {{ store.hero().path | titlecase }}
         @if (store.currentCareer(); as career) {

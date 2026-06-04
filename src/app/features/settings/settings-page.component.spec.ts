@@ -83,6 +83,20 @@ describe('SettingsPageComponent', () => {
     expect(component['message']()).toContain('created');
   });
 
+  it('uses a fallback hero name in manual save rows when the saved name is blank', () => {
+    store.updateHeroName('');
+    const saveResult = store.createManualSave('Nameless run');
+
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Unnamed Hero · Traveller');
+  });
+
   it('overwrites a duplicate manual save name without increasing the count', () => {
     component['manualSaveName'].set('Camp');
     component['createManualSave']();

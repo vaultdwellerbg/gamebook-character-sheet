@@ -3,6 +3,11 @@
     <p class="section-label">Path & Career</p>
     <div class="stack">
       <label>
+        <span>Name</span>
+        <input type="text" [value]="store.hero().name" (input)="updateHeroName($event)" />
+      </label>
+
+      <label>
         <span>Path</span>
         <select [value]="store.hero().path" (change)="updatePath($event)">
           <option value="traveller">Traveller</option>

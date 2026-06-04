@@ -31,6 +31,35 @@ describe('CharacterPageComponent', () => {
     expect(optionValues).toEqual(['No career']);
   });
 
+  it('renders the hero name textbox in the path and career card', () => {
+    const input = getNameInput();
+
+    expect(input.value).toBe('Aren Vale');
+    expect(getPageCard('Path & Career').textContent).toContain('Name');
+  });
+
+  it('updates the hero name immediately from the textbox', () => {
+    const input = getNameInput();
+
+    input.value = 'Mira Vale';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(store.hero().name).toBe('Mira Vale');
+    expect(getNameInput().value).toBe('Mira Vale');
+  });
+
+  it('allows clearing the hero name from the textbox', () => {
+    const input = getNameInput();
+
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(store.hero().name).toBe('');
+    expect(getNameInput().value).toBe('');
+  });
+
   it('shows path-specific careers after choosing warrior', () => {
     const pathSelect = fixture.nativeElement.querySelectorAll('select')[0] as HTMLSelectElement;
     pathSelect.value = 'warrior';
@@ -311,6 +340,16 @@ describe('CharacterPageComponent', () => {
 
   function getGoldCard(): HTMLElement {
     return getAttributeCard('Gold');
+  }
+
+  function getNameInput(): HTMLInputElement {
+    const input = getPageCard('Path & Career').querySelector('input[type="text"]');
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error('Expected the hero name input to render.');
+    }
+
+    return input;
   }
 
   function getCodeWordsCard(): HTMLElement {

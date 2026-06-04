@@ -26,6 +26,10 @@ export class CharacterPageComponent {
     buildAttributeCards(this.store.hero().attributes, this.store.attributeBonusTotals())
   );
 
+  protected updateHeroName(event: Event): void {
+    this.store.updateHeroName(getControlValue(event));
+  }
+
   protected updatePath(event: Event): void {
     const path = getControlValue(event);
 

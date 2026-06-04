@@ -26,6 +26,26 @@ test('changing path and career updates the shell and active abilities', async ()
   await expectTextVisible('Bleed');
 });
 
+test('character name input updates the shell and persists', async () => {
+  const page = await openApp('/character');
+  const nameInput = page.getByRole('textbox', { name: 'Name' });
+
+  await nameInput.fill('Mira Vale');
+  await page.getByRole('heading', { level: 1, name: 'Mira Vale' }).waitFor();
+
+  await nameInput.fill('');
+  await page.getByRole('heading', { level: 1, name: 'Unnamed Hero' }).waitFor();
+
+  await nameInput.fill('Mira Vale');
+
+  const reopenedPage = await reopenApp('/character');
+
+  await reopenedPage.getByRole('heading', { level: 1, name: 'Mira Vale' }).waitFor();
+  await expect
+    .poll(async () => await reopenedPage.getByRole('textbox', { name: 'Name' }).inputValue())
+    .toBe('Mira Vale');
+});
+
 test('character attributes display item-backed totals and stop at the bonus floor', async () => {
   const page = await openApp('/equipment');
   const dialog = page.getByRole('dialog', { name: 'main hand' });
