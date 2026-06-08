@@ -1,26 +1,5 @@
 import { GENERATED_ABILITIES } from './generated/abilities.generated';
-import { AbilityDefinition, CareerDefinition, HeroSheet, ItemBonus } from '../models/hero.models';
-
-export const CAREERS: CareerDefinition[] = [
-  {
-    id: 'shield-knight',
-    name: 'Shield Knight',
-    path: 'warrior',
-    abilityIds: ['charge', 'parry']
-  },
-  {
-    id: 'thief',
-    name: 'Thief',
-    path: 'rogue',
-    abilityIds: ['backstab', 'feint']
-  },
-  {
-    id: 'battle-mage',
-    name: 'Battle Mage',
-    path: 'mage',
-    abilityIds: ['focus', 'heal']
-  }
-];
+import { AbilityDefinition, HeroSheet, ItemBonus } from '../models/hero.models';
 
 export const ABILITIES: AbilityDefinition[] = GENERATED_ABILITIES;
 
@@ -69,7 +48,7 @@ export const INITIAL_HERO: HeroSheet = {
   gold: 12,
   codeWords: [],
   notes: '',
-  careerId: undefined,
+  career: undefined,
   equipment: {
     slots: {
       head: null,

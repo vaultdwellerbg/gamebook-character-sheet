@@ -19,7 +19,7 @@ test('valid imports update the hero sheet and reset restores the seeded travelle
       id: 'hero-imported',
       name: 'Selene Ward',
       path: 'mage',
-      careerId: 'battle-mage',
+      career: { name: 'Battle Mage', abilityIds: ['focus', 'heal'] },
       attributes: {
         speed: 2,
         brawn: 1,

@@ -99,11 +99,9 @@ export class SettingsPageComponent {
 
   protected describeManualSave(save: ManualHeroSave): string {
     const path = this.titleCase(save.hero.path);
-    const career = save.hero.careerId
-      ? this.store.careers().find((candidate) => candidate.id === save.hero.careerId)
-      : undefined;
+    const careerName = save.hero.career?.name;
 
-    return career ? `${path} / ${career.name}` : path;
+    return careerName ? `${path} / ${careerName}` : path;
   }
 
   protected formatDateTime(value: string): string {

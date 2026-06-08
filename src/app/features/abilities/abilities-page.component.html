@@ -24,8 +24,8 @@
 
   <article class="card">
     <p class="section-label">Career Abilities</p>
-    @if (store.currentCareer(); as career) {
-      <h2>{{ career.name }}</h2>
+    @if (store.currentCareerAbilities().length) {
+      <h2>{{ store.currentCareer()?.name }}</h2>
       <div class="ability-list">
         @for (ability of store.currentCareerAbilities(); track ability.id) {
           <article class="ability-card">
@@ -38,9 +38,7 @@
         }
       </div>
     } @else {
-      <p class="empty-state">
-        Choose a path and career to activate the hero's two career abilities.
-      </p>
+      <p class="empty-state">Set a career and attach abilities to activate career abilities.</p>
     }
   </article>
 

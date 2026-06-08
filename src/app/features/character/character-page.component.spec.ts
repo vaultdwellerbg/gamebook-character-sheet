@@ -24,11 +24,12 @@ describe('CharacterPageComponent', () => {
     localStorage.removeItem(storageKey);
   });
 
-  it('shows no path careers for traveller', () => {
-    const careerSelect = fixture.nativeElement.querySelectorAll('select')[1] as HTMLSelectElement;
-    const optionValues = [...careerSelect.options].map((option) => option.textContent?.trim());
+  it('renders a career summary instead of a career dropdown', () => {
+    const pathCard = getPageCard('Path & Career');
 
-    expect(optionValues).toEqual(['No career']);
+    expect(pathCard.textContent).toContain('No career set');
+    expect(hasButton(pathCard, 'Set career')).toBeTrue();
+    expect(pathCard.querySelectorAll('select').length).toBe(1);
   });
 
   it('renders the hero name textbox in the path and career card', () => {
@@ -60,30 +61,58 @@ describe('CharacterPageComponent', () => {
     expect(getNameInput().value).toBe('');
   });
 
-  it('shows path-specific careers after choosing warrior', () => {
+  it('updates the path without clearing a career', () => {
+    expect(store.setCareer({ name: 'Thief', abilityIds: ['backstab', 'feint'] })).toBeTrue();
+    fixture.detectChanges();
+
     const pathSelect = fixture.nativeElement.querySelectorAll('select')[0] as HTMLSelectElement;
-    pathSelect.value = 'warrior';
+    pathSelect.value = 'mage';
     pathSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    const careerSelect = fixture.nativeElement.querySelectorAll('select')[1] as HTMLSelectElement;
-    const optionValues = [...careerSelect.options].map((option) => option.textContent?.trim());
-
-    expect(optionValues).toContain('Shield Knight');
-    expect(optionValues).not.toContain('Thief');
+    expect(store.hero().path).toBe('mage');
+    expect(store.currentCareer()?.name).toBe('Thief');
+    expect(getPageCard('Path & Career').textContent).toContain('Thief');
   });
 
-  it('clears the selected career through the DOM select', () => {
-    store.updatePath('mage');
-    store.updateCareer('battle-mage');
+  it('opens the career dialog and saves a career', () => {
+    getButton(getPageCard('Path & Career'), 'Set career').click();
     fixture.detectChanges();
 
-    const careerSelect = fixture.nativeElement.querySelectorAll('select')[1] as HTMLSelectElement;
-    careerSelect.value = '';
-    careerSelect.dispatchEvent(new Event('change'));
+    const dialog = getDialog();
+    const nameInput = dialog.querySelector('input[placeholder="Career name"]') as HTMLInputElement;
+    const searchInput = dialog.querySelector('input[type="search"]') as HTMLInputElement;
+
+    nameInput.value = '  Field Medic  ';
+    nameInput.dispatchEvent(new Event('input'));
+    searchInput.value = 'heal';
+    searchInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(store.hero().careerId).toBeUndefined();
+    getSuggestionButton(dialog, 'Heal').click();
+    fixture.detectChanges();
+
+    getButton(dialog, 'Save career').click();
+    fixture.detectChanges();
+
+    expect(store.hero().career).toEqual({ name: 'Field Medic', abilityIds: ['heal'] });
+    expect(getPageCard('Path & Career').textContent).toContain('Field Medic');
+    expect(fixture.nativeElement.querySelector('.dialog-card')).toBeNull();
+  });
+
+  it('clears the career through the dialog', () => {
+    expect(store.setCareer({ name: 'Field Medic', abilityIds: ['heal'] })).toBeTrue();
+    fixture.detectChanges();
+
+    getButton(getPageCard('Path & Career'), 'Set career').click();
+    fixture.detectChanges();
+
+    getButton(getDialog(), 'Clear career').click();
+    fixture.detectChanges();
+
+    expect(store.hero().career).toBeUndefined();
+    expect(store.currentCareerAbilities()).toEqual([]);
+    expect(getPageCard('Path & Career').textContent).toContain('No career set');
   });
 
   it('updates attributes through store actions', () => {
@@ -374,6 +403,28 @@ describe('CharacterPageComponent', () => {
     }
 
     return textarea;
+  }
+
+  function getDialog(): HTMLElement {
+    const dialog = fixture.nativeElement.querySelector('.dialog-card');
+
+    if (!(dialog instanceof HTMLElement)) {
+      throw new Error('Expected the career dialog to render.');
+    }
+
+    return dialog;
+  }
+
+  function getSuggestionButton(dialog: HTMLElement, abilityName: string): HTMLButtonElement {
+    const button = Array.from(dialog.querySelectorAll('.suggestion-button')).find((candidate) =>
+      candidate.textContent?.includes(abilityName)
+    );
+
+    if (!(button instanceof HTMLButtonElement)) {
+      throw new Error(`Expected ${abilityName} suggestion to render.`);
+    }
+
+    return button;
   }
 
   function getGoldInput(): HTMLInputElement {

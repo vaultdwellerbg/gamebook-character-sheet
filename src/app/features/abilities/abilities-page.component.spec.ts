@@ -55,13 +55,22 @@ describe('AbilitiesPageComponent', () => {
   });
 
   it('shows active ability origins instead of glossary source labels', () => {
-    component['store'].updatePath('mage');
-    component['store'].updateCareer('battle-mage');
+    component['store'].setCareer({ name: 'Battle Mage', abilityIds: ['heal'] });
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
 
     expect(text).toContain('From: Battle Mage career');
     expect(text).not.toContain('Requirements:');
+  });
+
+  it('does not show the career name when no career abilities are attached', () => {
+    component['store'].setCareer({ name: 'Silent Cartographer', abilityIds: [] });
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).not.toContain('Silent Cartographer');
+    expect(text).toContain('Set a career and attach abilities to activate career abilities.');
   });
 });

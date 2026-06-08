@@ -23,10 +23,10 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Equipment is constrained by named equipment boxes, with only one item equipped per box
 - Backpack capacity is exactly five single-item spaces
 - The safe house can store up to four extra equipment or backpack objects
-- Every hero has a `path` and a current `career`
+- Every hero has a `path` and can have one `career`
 - A hero can only have one career active at a time
-- Training a new career removes the old career's bonuses and abilities
-- Every career grants exactly two special abilities
+- Setting a new career replaces the old career's abilities
+- A career can attach up to two special abilities from the glossary
 - Equipment can also grant special abilities
 - Abilities include type markers such as `mo`, `co`, `pa`, and `sp`
 - Some abilities have equipment requirements, usage limits, set bonuses, or glossary cross-references
@@ -38,7 +38,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 
 1. Create a new hero with default starting attributes and empty equipment slots.
 2. Choose and record a path when it becomes available: warrior, rogue, or mage.
-3. Record the hero's current career and automatically swap career abilities when it changes.
+3. Record a career and attach up to two career abilities from the glossary.
 4. Equip items into valid equipment boxes and prevent multiple items in the same slot.
 5. Manage backpack items with a visible five-slot limit.
 6. Stash extra equipment or backpack objects in the safe house and later re-equip them.
@@ -52,7 +52,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 ### Character sheet
 
 - Hero name
-- Path and current career at the top of the sheet
+- Path and career at the top of the sheet
 - Core attributes: speed, brawn, magic, armour, health
 - Starting hero preset with `health: 30` and the other attributes at `0`
 - Quick increment and decrement controls for tracked values
@@ -77,7 +77,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 ### Special abilities
 
 - Dedicated abilities panel on the sheet
-- Two career ability slots for the active career
+- Up to two career ability slots for the active career
 - Additional ability entries granted by equipment
 - Ability source badges such as `career`, `item`, and `set`
 - Ability metadata for category, once-per-combat limits, requirements, and linked abilities
@@ -86,7 +86,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 ### Progression and resources
 
 - Gold counter
-- Path selection and career swapping flow
+- Path selection and career editing flow
 - Event log for attribute changes, item gains or losses, path choice, career changes, and ability unlocks
 
 ### Session continuity
@@ -184,7 +184,7 @@ export interface HeroSheet {
   id: string;
   name: string;
   path: HeroPath;
-  careerId?: string;
+  career?: HeroCareer;
   attributes: AttributeBlock;
   gold: number;
   codeWords: string[];
@@ -195,6 +195,11 @@ export interface HeroSheet {
   abilities: AbilityState;
   history: HistoryEntry[];
   updatedAt: string;
+}
+
+export interface HeroCareer {
+  name: string;
+  abilityIds: string[];
 }
 
 export interface AttributeBlock {
@@ -273,13 +278,6 @@ export interface AbilityDefinition {
   linkedAbilityNames?: string[];
 }
 
-export interface CareerDefinition {
-  id: string;
-  name: string;
-  path: Exclude<HeroPath, 'traveller'>;
-  abilityIds: [string, string];
-}
-
 export interface HistoryEntry {
   id: string;
   type: 'attribute' | 'gold' | 'equipment' | 'backpack' | 'stash' | 'path' | 'career' | 'ability';
@@ -331,9 +329,9 @@ Because of that, the app should treat ability entries as structured data rather 
 - Stashed equipment does not contribute active abilities, attributes, or socket bonuses
 - Re-equipping stashed equipment restores its original slot and can swap the currently equipped item into the stash
 - Re-equipping stashed backpack items is blocked when the backpack is full
-- Active abilities are computed from the selected career, equipped items, active set bonuses, and item socket bonuses
-- Changing career removes the previous career's abilities and applies the new pair automatically
-- The sheet always shows path and current career together at the top
+- Active abilities are computed from the career, equipped items, active set bonuses, and item socket bonuses
+- Editing career replaces the previous career name and attached abilities
+- The sheet always shows path and career together at the top
 - Code words are stored uniquely with case-insensitive duplicate prevention
 - Hero notes preserve multiline text and update the live sheet as the player types
 - Ability detail cards surface usage limits and linked glossary references
@@ -348,7 +346,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Expose computed signals for `activeAbilities`, `backpackSlotsRemaining`, `totalAttributes`, `canEquipItem`, and `activeSetBonuses`
 - Expose stash-specific computed state such as remaining safe-house capacity
 - Persist through a `StorageService` that syncs after each meaningful change
-- Store rules metadata separately so careers, slots, sets, abilities, and socket bonuses are data-driven
+- Store rules metadata separately so slots, sets, abilities, and socket bonuses are data-driven
 - Keep combat state isolated so it can be added later without reshaping the base hero model
 
 ### Component strategy
@@ -367,7 +365,7 @@ Because of that, the app should treat ability entries as structured data rather 
 ### Character screen
 
 - Full attribute grid
-- Path and career panel
+- Path and career panel with a modal career editor
 - Active special abilities summary
 - Code words card with add and remove actions
 - Notes card with a freeform multiline textarea
@@ -423,7 +421,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Parse the glossary from `docs/abilities.md` into structured seed data
 - Add import and export
 - Refine responsive mobile layout
-- Move slot, career, set, and ability definitions into structured data files
+- Move slot, set, and ability definitions into structured data files
 
 ### Phase 3
 
@@ -444,7 +442,7 @@ If starting today, the best first milestone is:
 
 1. One hero only
 2. Fixed starting rules for the five attributes
-3. Path and current career tracking
+3. Path and career tracking
 4. Equipment boxes plus a strict five-slot backpack
 5. Active special abilities from career, items, and completed sets
 6. Local autosave and JSON import or export

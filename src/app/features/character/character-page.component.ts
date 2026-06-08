@@ -9,12 +9,14 @@ import {
 } from '@angular/core';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
+import { HeroCareerInput } from '../../core/models/hero.models';
+import { CareerDialogComponent } from './career-dialog.component';
 import { buildAttributeCards } from './character-page.models';
 
 @Component({
   selector: 'app-character-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, CareerDialogComponent],
   templateUrl: './character-page.component.html',
   styleUrl: './character-page.component.css'
 })
@@ -22,6 +24,7 @@ export class CharacterPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly goldInputValue = linkedSignal(() => String(this.store.hero().gold));
   protected readonly codeWordInputValue = signal('');
+  protected readonly careerDialogOpen = signal(false);
   protected readonly attributes = computed(() =>
     buildAttributeCards(this.store.hero().attributes, this.store.attributeBonusTotals())
   );
@@ -38,9 +41,22 @@ export class CharacterPageComponent {
     }
   }
 
-  protected updateCareer(event: Event): void {
-    const careerId = getControlValue(event);
-    this.store.updateCareer(careerId || undefined);
+  protected openCareerDialog(): void {
+    this.careerDialogOpen.set(true);
+  }
+
+  protected closeCareerDialog(): void {
+    this.careerDialogOpen.set(false);
+  }
+
+  protected saveCareer(input: HeroCareerInput): void {
+    this.store.setCareer(input);
+    this.closeCareerDialog();
+  }
+
+  protected clearCareer(): void {
+    this.store.clearCareer();
+    this.closeCareerDialog();
   }
 
   protected updateGoldInput(event: Event): void {

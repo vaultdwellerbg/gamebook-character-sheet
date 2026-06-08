@@ -93,6 +93,16 @@ export interface AbilityState {
   activeSetAbilityIds: string[];
 }
 
+export interface HeroCareer {
+  name: string;
+  abilityIds: string[];
+}
+
+export interface HeroCareerInput {
+  name: string;
+  abilityIds: string[];
+}
+
 export interface ActiveAbilityOrigin {
   kind: 'career' | 'item' | 'socket' | 'set';
   sourceId: string;
@@ -104,13 +114,6 @@ export interface ActiveAbilityOrigin {
 export interface ActiveAbilityEntry {
   ability: AbilityDefinition;
   origins: ActiveAbilityOrigin[];
-}
-
-export interface CareerDefinition {
-  id: string;
-  name: string;
-  path: Exclude<HeroPath, 'traveller'>;
-  abilityIds: [string, string];
 }
 
 export interface HistoryEntry {
@@ -133,7 +136,7 @@ export interface HeroSheet {
   id: string;
   name: string;
   path: HeroPath;
-  careerId?: string;
+  career?: HeroCareer;
   attributes: AttributeBlock;
   gold: number;
   codeWords: string[];

@@ -17,15 +17,13 @@
         </select>
       </label>
 
-      <label>
-        <span>Career</span>
-        <select [value]="store.hero().careerId ?? ''" (change)="updateCareer($event)">
-          <option value="">No career</option>
-          @for (career of store.availableCareers(); track career.id) {
-            <option [value]="career.id">{{ career.name }}</option>
-          }
-        </select>
-      </label>
+      <div class="career-summary">
+        <div>
+          <span>Career</span>
+          <strong>{{ store.currentCareer()?.name ?? 'No career set' }}</strong>
+        </div>
+        <button type="button" (click)="openCareerDialog()">Set career</button>
+      </div>
 
       @if (store.currentCareerAbilities().length) {
         <div class="career-abilities">
@@ -37,7 +35,7 @@
           </ul>
         </div>
       } @else {
-        <p class="hint">Traveller heroes do not have career abilities yet.</p>
+        <p class="hint">Set a career and attach abilities to show them here.</p>
       }
     </div>
   </article>
@@ -155,3 +153,12 @@
     </label>
   </article>
 </section>
+
+@if (careerDialogOpen()) {
+  <app-career-dialog
+    [career]="store.currentCareer()"
+    (dialogCancel)="closeCareerDialog()"
+    (saveCareer)="saveCareer($event)"
+    (clearCareer)="clearCareer()"
+  />
+}

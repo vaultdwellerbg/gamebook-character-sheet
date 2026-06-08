@@ -25,7 +25,9 @@ describe('HeroStoreService', () => {
     expect(service.hero().attributes.health.current).toBe(30);
     expect(service.hero().codeWords).toEqual([]);
     expect(service.hero().notes).toBe('');
-    expect(service.availableCareers()).toEqual([]);
+    expect(service.hero().career).toBeUndefined();
+    expect(service.currentCareer()).toBeUndefined();
+    expect(service.currentCareerAbilities()).toEqual([]);
   });
 
   it('updates hero name exactly without adding history', () => {
@@ -49,28 +51,91 @@ describe('HeroStoreService', () => {
     expect(service.hero().history.length).toBe(historyCount);
   });
 
-  it('exposes path-specific careers and career abilities', () => {
-    service.updatePath('warrior');
+  it('sets a career and exposes its abilities', () => {
+    const historyCount = service.hero().history.length;
 
-    expect(service.availableCareers().map((career) => career.id)).toContain('shield-knight');
+    expect(
+      service.setCareer({ name: '  Field Medic  ', abilityIds: ['heal', 'focus'] })
+    ).toBeTrue();
 
-    service.updateCareer('shield-knight');
-
-    expect(service.hero().careerId).toBe('shield-knight');
+    expect(service.hero().career).toEqual({ name: 'Field Medic', abilityIds: ['heal', 'focus'] });
+    expect(service.hero().abilities.careerAbilityIds).toEqual(['heal', 'focus']);
+    expect(service.currentCareer()?.name).toBe('Field Medic');
     expect(service.currentCareerAbilities().map((ability) => ability.id)).toEqual([
-      'charge',
-      'parry'
+      'focus',
+      'heal'
     ]);
+    expect(service.hero().history.length).toBe(historyCount + 1);
+    expect(service.hero().history[0]?.message).toBe('Career set to Field Medic.');
   });
 
-  it('clears incompatible career when path changes', () => {
-    service.updatePath('warrior');
-    service.updateCareer('shield-knight');
+  it('keeps a career when path changes', () => {
+    expect(service.setCareer({ name: 'Thief', abilityIds: ['backstab', 'feint'] })).toBeTrue();
 
     service.updatePath('mage');
 
-    expect(service.hero().careerId).toBeUndefined();
+    expect(service.hero().path).toBe('mage');
+    expect(service.hero().career).toEqual({ name: 'Thief', abilityIds: ['backstab', 'feint'] });
+    expect(service.currentCareerAbilities().map((ability) => ability.id)).toEqual([
+      'backstab',
+      'feint'
+    ]);
+  });
+
+  it('rejects empty career names without changing history', () => {
+    const historyCount = service.hero().history.length;
+
+    expect(service.setCareer({ name: '   ', abilityIds: ['heal'] })).toBeFalse();
+
+    expect(service.hero().career).toBeUndefined();
+    expect(service.hero().abilities.careerAbilityIds).toEqual([]);
+    expect(service.hero().history.length).toBe(historyCount);
+  });
+
+  it('filters duplicate, invalid, and over-limit career abilities', () => {
+    expect(
+      service.setCareer({
+        name: 'Battle Scholar',
+        abilityIds: ['heal', 'missing-ability', 'heal', 'focus', 'fire-aura']
+      })
+    ).toBeTrue();
+
+    expect(service.hero().career).toEqual({
+      name: 'Battle Scholar',
+      abilityIds: ['heal', 'focus']
+    });
+    expect(service.hero().abilities.careerAbilityIds).toEqual(['heal', 'focus']);
+  });
+
+  it('allows careers with zero or one attached ability', () => {
+    expect(service.setCareer({ name: 'Scholar', abilityIds: [] })).toBeTrue();
+
     expect(service.currentCareerAbilities()).toEqual([]);
+
+    expect(service.setCareer({ name: 'Scholar', abilityIds: ['focus'] })).toBeTrue();
+
+    expect(service.currentCareerAbilities().map((ability) => ability.id)).toEqual(['focus']);
+  });
+
+  it('skips no-op career saves and clears careers', () => {
+    expect(service.setCareer({ name: 'Field Medic', abilityIds: ['heal'] })).toBeTrue();
+    const historyCount = service.hero().history.length;
+
+    expect(service.setCareer({ name: 'Field Medic', abilityIds: ['heal'] })).toBeFalse();
+
+    expect(service.hero().history.length).toBe(historyCount);
+
+    expect(service.clearCareer()).toBeTrue();
+
+    expect(service.hero().career).toBeUndefined();
+    expect(service.hero().abilities.careerAbilityIds).toEqual([]);
+    expect(service.currentCareerAbilities()).toEqual([]);
+    expect(service.hero().history[0]?.message).toBe('Career cleared.');
+
+    const clearedHistoryCount = service.hero().history.length;
+
+    expect(service.clearCareer()).toBeFalse();
+    expect(service.hero().history.length).toBe(clearedHistoryCount);
   });
 
   it('clamps health and direct gold values', () => {
@@ -195,8 +260,7 @@ describe('HeroStoreService', () => {
   });
 
   it('tracks the active origin of equipped and career abilities', () => {
-    service.updatePath('mage');
-    service.updateCareer('battle-mage');
+    service.setCareer({ name: 'Battle Mage', abilityIds: ['heal'] });
     service.attachSocketBonus('main-hand', 'ember-dye');
 
     const healEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'heal');
@@ -208,7 +272,7 @@ describe('HeroStoreService', () => {
     expect(healEntry?.origins).toEqual([
       jasmine.objectContaining({
         kind: 'career',
-        sourceId: 'battle-mage',
+        sourceId: 'custom-career',
         sourceName: 'Battle Mage'
       })
     ]);
@@ -595,6 +659,7 @@ describe('HeroStoreService', () => {
   it('keeps code words and notes in manual saves and restores them when loaded', () => {
     expect(service.addCodeWord('Citadel')).toBeTrue();
     expect(service.updateHeroNotes('Ask the archivist about the sealed gate.')).toBeTrue();
+    expect(service.setCareer({ name: 'Archivist', abilityIds: ['focus'] })).toBeTrue();
 
     const saveResult = service.createManualSave('With story state');
     if (!saveResult.ok) {
@@ -604,15 +669,18 @@ describe('HeroStoreService', () => {
 
     expect(saveResult.save.hero.codeWords).toEqual(['Citadel']);
     expect(saveResult.save.hero.notes).toBe('Ask the archivist about the sealed gate.');
+    expect(saveResult.save.hero.career).toEqual({ name: 'Archivist', abilityIds: ['focus'] });
 
     expect(service.removeCodeWord('citadel')).toBeTrue();
     expect(service.updateHeroNotes('Changed notes')).toBeTrue();
+    expect(service.clearCareer()).toBeTrue();
 
     const loadResult = service.loadManualSave(saveResult.save.id);
 
     expect(loadResult.ok).toBeTrue();
     expect(service.hero().codeWords).toEqual(['Citadel']);
     expect(service.hero().notes).toBe('Ask the archivist about the sealed gate.');
+    expect(service.hero().career).toEqual({ name: 'Archivist', abilityIds: ['focus'] });
   });
 
   it('rejects empty manual save names', () => {
@@ -731,12 +799,14 @@ describe('HeroStoreService', () => {
     service.setGold(37);
     service.addCodeWord('Harbinger');
     service.updateHeroNotes('Keep the silver key hidden.');
+    service.setCareer({ name: 'Night Blade', abilityIds: ['backstab', 'feint'] });
     const exported = service.exportHero();
 
     service.updatePath('traveller');
     service.setGold(0);
     service.removeCodeWord('harbinger');
     service.updateHeroNotes('');
+    service.clearCareer();
     const result = service.importHero(exported);
 
     expect(result.ok).toBeTrue();
@@ -744,6 +814,14 @@ describe('HeroStoreService', () => {
     expect(service.hero().gold).toBe(37);
     expect(service.hero().codeWords).toEqual(['Harbinger']);
     expect(service.hero().notes).toBe('Keep the silver key hidden.');
+    expect(service.hero().career).toEqual({
+      name: 'Night Blade',
+      abilityIds: ['backstab', 'feint']
+    });
+    expect(service.currentCareerAbilities().map((ability) => ability.id)).toEqual([
+      'backstab',
+      'feint'
+    ]);
   });
 
   it('exports and imports stash contents with the current hero state', () => {
@@ -793,6 +871,23 @@ describe('HeroStoreService', () => {
     expect(service.hero().notes).toBe('');
   });
 
+  it('normalizes malformed imported career data', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    heroPayload['career'] = {
+      name: '  Mystic Scout  ',
+      abilityIds: ['heal', 'missing-ability', 'heal', 'focus', 'bleed']
+    };
+
+    const result = service.importHero(JSON.stringify(heroPayload));
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().career).toEqual({
+      name: 'Mystic Scout',
+      abilityIds: ['heal', 'focus']
+    });
+    expect(service.hero().abilities.careerAbilityIds).toEqual(['heal', 'focus']);
+  });
+
   it('loads older stored hero JSON without stash data as an empty safe house', () => {
     const legacyHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
     delete legacyHero['stash'];
@@ -827,6 +922,30 @@ describe('HeroStoreService', () => {
 
     expect(freshService.hero().codeWords).toEqual(['Harbor', 'Gate']);
     expect(freshService.hero().notes).toBe('');
+  });
+
+  it('loads stored hero JSON with career data', () => {
+    const storedHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    storedHero['path'] = 'mage';
+    storedHero['career'] = { name: 'Battle Mage', abilityIds: ['focus', 'heal'] };
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(storageKey, JSON.stringify(storedHero));
+    TestBed.configureTestingModule({
+      providers: [HeroStoreService]
+    });
+
+    const freshService = TestBed.inject(HeroStoreService);
+
+    expect(freshService.hero().path).toBe('mage');
+    expect(freshService.hero().career).toEqual({
+      name: 'Battle Mage',
+      abilityIds: ['focus', 'heal']
+    });
+    expect(freshService.currentCareerAbilities().map((ability) => ability.id)).toEqual([
+      'focus',
+      'heal'
+    ]);
   });
 
   it('normalizes invalid and over-capacity imported stash data', () => {

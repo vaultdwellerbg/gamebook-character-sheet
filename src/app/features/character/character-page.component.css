@@ -77,6 +77,32 @@ button:disabled {
   color: var(--ink-soft);
 }
 
+.career-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  padding: 14px;
+  background: rgba(255, 251, 242, 0.7);
+}
+
+.career-summary span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink-soft);
+}
+
+.career-summary strong {
+  font-size: 1.1rem;
+}
+
+.career-summary button {
+  width: auto;
+  white-space: nowrap;
+}
+
 .attributes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -235,6 +261,15 @@ strong {
 
   .manual-counter {
     grid-template-columns: 1fr;
+  }
+
+  .career-summary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .career-summary button {
+    width: 100%;
   }
 
   .code-word-input {

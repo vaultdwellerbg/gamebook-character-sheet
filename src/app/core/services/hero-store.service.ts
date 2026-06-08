@@ -1,15 +1,16 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
-import { ABILITIES, CAREERS, INITIAL_HERO, SOCKET_BONUS_OPTIONS } from '../data/seed-data';
+import { ABILITIES, INITIAL_HERO, SOCKET_BONUS_OPTIONS } from '../data/seed-data';
 import {
   ActiveAbilityEntry,
   ActiveAbilityOrigin,
   AbilityDefinition,
   BackpackItem,
   BackpackItemInput,
-  CareerDefinition,
   CoreAttributeKey,
   EquipmentItemInput,
   EquippedItem,
+  HeroCareer,
+  HeroCareerInput,
   HeroPath,
   HeroSheet,
   ItemBonus,
@@ -35,7 +36,6 @@ export class HeroStoreService {
   readonly maxStashItems = MAX_STASH_ITEMS;
   readonly hero = this.heroState.asReadonly();
   readonly manualSaves = this.manualSavesState.asReadonly();
-  readonly careers = signal<CareerDefinition[]>(CAREERS).asReadonly();
   readonly abilities = signal<AbilityDefinition[]>(ABILITIES).asReadonly();
   readonly socketBonusOptions = signal<ItemBonus[]>(SOCKET_BONUS_OPTIONS).asReadonly();
 
@@ -63,15 +63,6 @@ export class HeroStoreService {
       { speed: 0, brawn: 0, magic: 0, armour: 0 }
     )
   );
-  readonly availableCareers = computed(() => {
-    const path = this.hero().path;
-
-    if (path === 'traveller') {
-      return [];
-    }
-
-    return this.careers().filter((career) => career.path === path);
-  });
   readonly totalAttributes = computed(() => {
     const hero = this.hero();
     const base = hero.attributes;
@@ -86,10 +77,7 @@ export class HeroStoreService {
     };
   });
 
-  readonly currentCareer = computed(() => {
-    const careerId = this.hero().careerId;
-    return this.careers().find((career) => career.id === careerId);
-  });
+  readonly currentCareer = computed(() => this.hero().career);
 
   readonly activeAbilities = computed(() => {
     return this.activeAbilityEntries().map((entry) => entry.ability);
@@ -100,7 +88,7 @@ export class HeroStoreService {
 
     if (currentCareer) {
       this.addAbilityOrigins(currentCareer.abilityIds, originMap, [
-        { kind: 'career', sourceId: currentCareer.id, sourceName: currentCareer.name }
+        { kind: 'career', sourceId: 'custom-career', sourceName: currentCareer.name }
       ]);
     }
 
@@ -165,40 +153,42 @@ export class HeroStoreService {
   }
 
   updatePath(path: HeroPath): void {
-    this.heroState.update((hero) => {
-      const nextCareer = hero.careerId
-        ? this.careers().find((career) => career.id === hero.careerId && career.path === path)
-        : undefined;
-
-      return {
-        ...hero,
-        path,
-        careerId: nextCareer?.id,
-        abilities: {
-          ...hero.abilities,
-          careerAbilityIds: nextCareer ? [...nextCareer.abilityIds] : []
-        },
-        updatedAt: new Date().toISOString()
-      };
-    });
-
+    this.patchHero({ path });
     this.addHistory('path', `Path set to ${path}.`);
   }
 
-  updateCareer(careerId: string | undefined): void {
-    const career = this.availableCareers().find((candidate) => candidate.id === careerId);
+  setCareer(input: HeroCareerInput): boolean {
+    const career = this.normalizeCareerInput(input);
 
-    this.heroState.update((hero) => ({
-      ...hero,
-      careerId: career?.id,
-      abilities: {
-        ...hero.abilities,
-        careerAbilityIds: career ? [...career.abilityIds] : []
-      },
-      updatedAt: new Date().toISOString()
-    }));
+    if (!career || this.sameCareer(career, this.hero().career)) {
+      return false;
+    }
 
-    this.addHistory('career', career ? `Career changed to ${career.name}.` : 'Career cleared.');
+    this.heroState.update((hero) =>
+      this.syncDerivedAbilities({
+        ...hero,
+        career,
+        updatedAt: new Date().toISOString()
+      })
+    );
+    this.addHistory('career', `Career set to ${career.name}.`);
+    return true;
+  }
+
+  clearCareer(): boolean {
+    if (!this.hero().career) {
+      return false;
+    }
+
+    this.heroState.update((hero) =>
+      this.syncDerivedAbilities({
+        ...hero,
+        career: undefined,
+        updatedAt: new Date().toISOString()
+      })
+    );
+    this.addHistory('career', 'Career cleared.');
+    return true;
   }
 
   setGold(amount: number): boolean {
@@ -317,7 +307,7 @@ export class HeroStoreService {
     };
 
     this.heroState.update((hero) =>
-      this.syncItemAbilities({
+      this.syncDerivedAbilities({
         ...hero,
         equipment: {
           slots: {
@@ -346,7 +336,7 @@ export class HeroStoreService {
     }
 
     this.heroState.update((hero) =>
-      this.syncItemAbilities({
+      this.syncDerivedAbilities({
         ...hero,
         equipment: {
           slots: {
@@ -438,7 +428,7 @@ export class HeroStoreService {
     const entry = this.createEquipmentStashEntry(item);
 
     this.heroState.update((hero) =>
-      this.syncItemAbilities({
+      this.syncDerivedAbilities({
         ...hero,
         equipment: {
           slots: {
@@ -544,7 +534,7 @@ export class HeroStoreService {
         updatedAt: new Date().toISOString()
       };
 
-      return this.syncItemAbilities(nextHero);
+      return this.syncDerivedAbilities(nextHero);
     });
 
     this.addHistory('equipment', `${bonus.name} attached to ${item.name}.`);
@@ -581,7 +571,7 @@ export class HeroStoreService {
         updatedAt: new Date().toISOString()
       };
 
-      return this.syncItemAbilities(nextHero);
+      return this.syncDerivedAbilities(nextHero);
     });
 
     this.addHistory('equipment', `${bonus.name} removed from ${item.name}.`);
@@ -601,7 +591,7 @@ export class HeroStoreService {
 
       const nextHero = this.mergeHeroWithDefaults(parsed, new Date().toISOString());
 
-      this.heroState.set(this.syncItemAbilities(nextHero));
+      this.heroState.set(this.syncDerivedAbilities(nextHero));
       this.addHistory('ability', 'Hero sheet imported from JSON.');
       return { ok: true };
     } catch {
@@ -610,7 +600,7 @@ export class HeroStoreService {
   }
 
   resetHero(): void {
-    this.heroState.set(this.syncItemAbilities(INITIAL_HERO));
+    this.heroState.set(this.syncDerivedAbilities(INITIAL_HERO));
   }
 
   createManualSave(name: string): ManualSaveResult {
@@ -657,7 +647,7 @@ export class HeroStoreService {
       return { ok: false, message: 'Manual save was not found.' };
     }
 
-    this.heroState.set(this.syncItemAbilities(this.cloneHero(save.hero)));
+    this.heroState.set(this.syncDerivedAbilities(this.cloneHero(save.hero)));
     return { ok: true };
   }
 
@@ -704,7 +694,7 @@ export class HeroStoreService {
       const remainingStash = hero.stash.filter((candidate) => candidate.id !== entry.id);
       const nextStash = replacementEntry ? [replacementEntry, ...remainingStash] : remainingStash;
 
-      return this.syncItemAbilities({
+      return this.syncDerivedAbilities({
         ...hero,
         equipment: {
           slots: {
@@ -778,7 +768,7 @@ export class HeroStoreService {
     try {
       const parsed = JSON.parse(saved) as unknown;
       return this.isValidHeroSheet(parsed)
-        ? this.syncItemAbilities(this.mergeHeroWithDefaults(parsed, parsed.updatedAt))
+        ? this.syncDerivedAbilities(this.mergeHeroWithDefaults(parsed, parsed.updatedAt))
         : INITIAL_HERO;
     } catch {
       return INITIAL_HERO;
@@ -809,7 +799,7 @@ export class HeroStoreService {
 
       return manualSaves.slice(0, this.maxManualSaves).map((save) => ({
         ...save,
-        hero: this.syncItemAbilities(this.mergeHeroWithDefaults(save.hero, save.hero.updatedAt))
+        hero: this.syncDerivedAbilities(this.mergeHeroWithDefaults(save.hero, save.hero.updatedAt))
       }));
     } catch {
       return [];
@@ -842,9 +832,55 @@ export class HeroStoreService {
       stash: this.normalizeStashEntries(parsed.stash),
       codeWords: this.normalizeCodeWords(parsed.codeWords),
       notes: typeof parsed.notes === 'string' ? parsed.notes : INITIAL_HERO.notes,
+      career: this.normalizeCareer(parsed.career),
       history: parsed.history ?? INITIAL_HERO.history,
       updatedAt: updatedAt ?? INITIAL_HERO.updatedAt
     };
+  }
+
+  private normalizeCareer(value: unknown): HeroCareer | undefined {
+    if (!this.isRecord(value) || typeof value['name'] !== 'string') {
+      return undefined;
+    }
+
+    const abilityIds = Array.isArray(value['abilityIds'])
+      ? value['abilityIds'].filter(
+          (abilityId): abilityId is string => typeof abilityId === 'string'
+        )
+      : [];
+
+    return this.normalizeCareerInput({ name: value['name'], abilityIds }) ?? undefined;
+  }
+
+  private normalizeCareerInput(input: HeroCareerInput): HeroCareer | null {
+    const name = input.name.trim();
+
+    if (!name) {
+      return null;
+    }
+
+    const validIds = new Set(ABILITIES.map((ability) => ability.id));
+    const abilityIds = input.abilityIds.reduce<string[]>((ids, abilityId) => {
+      if (!validIds.has(abilityId) || ids.includes(abilityId) || ids.length >= 2) {
+        return ids;
+      }
+
+      return [...ids, abilityId];
+    }, []);
+
+    return { name, abilityIds };
+  }
+
+  private sameCareer(left: HeroCareer | undefined, right: HeroCareer | undefined): boolean {
+    if (!left || !right) {
+      return left === right;
+    }
+
+    return (
+      left.name === right.name &&
+      left.abilityIds.length === right.abilityIds.length &&
+      left.abilityIds.every((abilityId, index) => abilityId === right.abilityIds[index])
+    );
   }
 
   private normalizeStashEntries(value: unknown): StashEntry[] {
@@ -880,7 +916,7 @@ export class HeroStoreService {
     return codeWords;
   }
 
-  private syncItemAbilities(hero: HeroSheet): HeroSheet {
+  private syncDerivedAbilities(hero: HeroSheet): HeroSheet {
     const itemAbilityIds = Object.values(hero.equipment.slots).flatMap((item) =>
       item
         ? [
@@ -894,6 +930,7 @@ export class HeroStoreService {
       ...hero,
       abilities: {
         ...hero.abilities,
+        careerAbilityIds: [...(hero.career?.abilityIds ?? [])],
         itemAbilityIds: [...new Set(itemAbilityIds)]
       }
     };

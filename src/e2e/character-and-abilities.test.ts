@@ -7,11 +7,22 @@ import {
   reopenApp
 } from './playwright-harness';
 
-test('changing path and career updates the shell and active abilities', async () => {
+test('career dialog updates the shell and active abilities', async () => {
   const page = await openApp('/character');
 
   await page.getByRole('combobox', { name: 'Path' }).selectOption('mage');
-  await page.getByRole('combobox', { name: 'Career' }).selectOption('battle-mage');
+  await expect
+    .poll(async () => await page.getByRole('combobox', { name: 'Career' }).count())
+    .toBe(0);
+
+  await page.getByRole('button', { name: 'Set career' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Set Career' });
+  await dialog.getByRole('textbox', { name: 'Career name' }).fill('Battle Mage');
+  await dialog.getByPlaceholder('Search abilities').fill('focus');
+  await dialog.getByRole('button', { name: 'Focus mo', exact: true }).click();
+  await dialog.getByPlaceholder('Search abilities').fill('heal');
+  await dialog.getByRole('button', { name: 'Heal mo', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save career' }).click();
 
   await expectBannerToContain('Mage');
   await expectBannerToContain('Battle Mage');
@@ -24,6 +35,65 @@ test('changing path and career updates the shell and active abilities', async ()
   await expectTextVisible('Heal');
   await expectTextVisible('From: Battle Mage career');
   await expectTextVisible('Bleed');
+
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(() => {
+          const savedHero = localStorage.getItem('gamebook-character-sheet.hero');
+          const parsed = savedHero
+            ? (JSON.parse(savedHero) as { career?: { name?: unknown } })
+            : undefined;
+          return typeof parsed?.career?.name === 'string' ? parsed.career.name : undefined;
+        })
+    )
+    .toBe('Battle Mage');
+
+  const reopenedPage = await reopenApp('/character');
+
+  await expectBannerToContain('Battle Mage');
+  await reopenedPage.getByRole('button', { name: 'Set career' }).click();
+  const editDialog = reopenedPage.getByRole('dialog', { name: 'Set Career' });
+  await expect
+    .poll(async () => await editDialog.getByRole('textbox', { name: 'Career name' }).inputValue())
+    .toBe('Battle Mage');
+
+  await editDialog.getByRole('textbox', { name: 'Career name' }).fill('Field Medic');
+  await editDialog.getByRole('button', { name: /Focus/ }).click();
+  await editDialog.getByRole('button', { name: 'Save career' }).click();
+  await expectBannerToContain('Field Medic');
+
+  const currentCareerAbilities = reopenedPage.locator('.career-abilities');
+  await expect
+    .poll(
+      async () => await currentCareerAbilities.locator('li').filter({ hasText: 'Heal' }).count()
+    )
+    .toBe(1);
+  await expect
+    .poll(
+      async () => await currentCareerAbilities.locator('li').filter({ hasText: 'Focus' }).count()
+    )
+    .toBe(0);
+
+  await reopenedPage.getByRole('link', { name: 'Abilities' }).click();
+  const activeAbilitiesCard = reopenedPage.locator('.card').filter({
+    hasText: 'Active Sheet Abilities'
+  });
+  await expect
+    .poll(async () => await activeAbilitiesCard.getByText('From: Field Medic career').count())
+    .toBe(1);
+  await expect.poll(async () => await activeAbilitiesCard.getByText('Focus').count()).toBe(0);
+  await reopenedPage.getByRole('link', { name: 'Character' }).click();
+
+  await reopenedPage.getByRole('button', { name: 'Set career' }).click();
+  await reopenedPage
+    .getByRole('dialog', { name: 'Set Career' })
+    .getByRole('button', {
+      name: 'Clear career'
+    })
+    .click();
+
+  await expectTextVisible('No career set');
 });
 
 test('character name input updates the shell and persists', async () => {
@@ -128,6 +198,23 @@ test('character code words and notes update the live sheet and persist', async (
   await codeWordInput.fill('Citadel');
   await codeWordInput.press('Enter');
   await notesCard.getByRole('textbox', { name: 'Hero notes' }).fill('First clue\nSecond clue');
+
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(() => {
+          const savedHero = localStorage.getItem('gamebook-character-sheet.hero');
+          const parsed = savedHero
+            ? (JSON.parse(savedHero) as { codeWords?: unknown; notes?: unknown })
+            : undefined;
+
+          return {
+            hasCitadel: Array.isArray(parsed?.codeWords) && parsed.codeWords.includes('Citadel'),
+            notes: typeof parsed?.notes === 'string' ? parsed.notes : ''
+          };
+        })
+    )
+    .toEqual({ hasCitadel: true, notes: 'First clue\nSecond clue' });
 
   const reopenedPage = await reopenApp('/character');
   const reopenedNotes = reopenedPage
