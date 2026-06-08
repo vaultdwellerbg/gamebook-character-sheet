@@ -1,3 +1,5 @@
+import { type EquipmentSlotKey } from './equipment-slots';
+
 export type HeroPath = 'traveller' | 'warrior' | 'rogue' | 'mage';
 export type AbilityType = 'mo' | 'co' | 'pa' | 'sp' | 'set' | 'unknown';
 export type CoreAttributeKey = 'speed' | 'brawn' | 'magic' | 'armour';
@@ -35,7 +37,7 @@ export interface EquippedItem {
 }
 
 export interface EquipmentLoadout {
-  slots: Record<string, EquippedItem | null>;
+  slots: Record<EquipmentSlotKey, EquippedItem | null>;
 }
 
 export interface EquipmentItemInput {

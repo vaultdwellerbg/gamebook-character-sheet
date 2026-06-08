@@ -1,19 +1,16 @@
+import { EQUIPMENT_SLOT_DEFINITIONS } from '../models/equipment-slots';
 import { HeroSheet } from '../models/hero.models';
 
 const DEFAULT_UPDATED_AT = '1970-01-01T00:00:00.000Z';
 
 function createDefaultEquipmentSlots(): HeroSheet['equipment']['slots'] {
-  return {
-    head: null,
-    chest: null,
-    gloves: null,
-    boots: null,
-    'main-hand': null,
-    'left-hand': null,
-    necklace: null,
-    ring: null,
-    belt: null
-  };
+  return EQUIPMENT_SLOT_DEFINITIONS.reduce<HeroSheet['equipment']['slots']>(
+    (slots, slot) => ({
+      ...slots,
+      [slot.key]: null
+    }),
+    {} as HeroSheet['equipment']['slots']
+  );
 }
 
 export function createDefaultHero(updatedAt = DEFAULT_UPDATED_AT): HeroSheet {

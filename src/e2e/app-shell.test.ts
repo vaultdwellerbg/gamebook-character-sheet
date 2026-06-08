@@ -10,6 +10,15 @@ test('boots with a blank hero shell and navigates through every current page', a
 
   await page.getByRole('link', { name: 'Equipment' }).click();
   await expectTextVisible(/^main hand$/i);
+  await expect
+    .poll(
+      async () =>
+        await page
+          .locator('.slot-name')
+          .filter({ hasText: /^ring$/ })
+          .count()
+    )
+    .toBe(2);
   await expectTextVisible('Empty slot');
 
   await page.getByRole('link', { name: 'Backpack' }).click();

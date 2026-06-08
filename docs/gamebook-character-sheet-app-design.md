@@ -179,6 +179,18 @@ A future later-build route could be:
 ```ts
 export type HeroPath = 'traveller' | 'warrior' | 'rogue' | 'mage';
 export type AbilityType = 'mo' | 'co' | 'pa' | 'sp' | 'set' | 'unknown';
+export type EquipmentSlotKey =
+  | 'cloak'
+  | 'head'
+  | 'chest'
+  | 'gloves'
+  | 'main-hand'
+  | 'left-hand'
+  | 'talisman'
+  | 'feet'
+  | 'necklace'
+  | 'ring-1'
+  | 'ring-2';
 
 export interface HeroSheet {
   id: string;
@@ -216,7 +228,7 @@ export interface StatValue {
 }
 
 export interface EquipmentLoadout {
-  slots: Record<string, EquippedItem | null>;
+  slots: Record<EquipmentSlotKey, EquippedItem | null>;
 }
 
 export interface EquippedItem {
@@ -303,6 +315,10 @@ export interface CombatEffect {
   notes?: string;
 }
 ```
+
+## Equipment Slot Notes
+
+The canonical equipment slot labels, in display order, are: cloak, head, chest, gloves, main hand, left hand, talisman, feet, necklace, ring, ring. The two visible ring slots are separate internal slots, `ring-1` and `ring-2`.
 
 ## Ability Data Model Notes
 

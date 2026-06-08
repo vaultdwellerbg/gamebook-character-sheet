@@ -2,6 +2,11 @@ import { computed, effect, Injectable, signal } from '@angular/core';
 import { GENERATED_ABILITIES } from '../data/generated/abilities.generated';
 import { createDefaultHero } from '../data/hero-defaults';
 import {
+  EQUIPMENT_SLOT_DEFINITIONS,
+  getEquipmentSlotLabel,
+  isEquipmentSlotKey
+} from '../models/equipment-slots';
+import {
   ActiveAbilityEntry,
   ActiveAbilityOrigin,
   AbilityDefinition,
@@ -291,7 +296,7 @@ export class HeroStoreService {
   saveEquippedItem(slot: string, input: EquipmentItemInput): boolean {
     const normalized = this.normalizeEquipmentInput(input);
 
-    if (!normalized) {
+    if (!isEquipmentSlotKey(slot) || !normalized) {
       return false;
     }
 
@@ -323,13 +328,17 @@ export class HeroStoreService {
     this.addHistory(
       'equipment',
       existingItem
-        ? `${slot} updated to ${nextItem.name}.`
-        : `${nextItem.name} equipped in ${slot}.`
+        ? `${getEquipmentSlotLabel(slot)} updated to ${nextItem.name}.`
+        : `${nextItem.name} equipped in ${getEquipmentSlotLabel(slot)}.`
     );
     return true;
   }
 
   unequipItem(slot: string): boolean {
+    if (!isEquipmentSlotKey(slot)) {
+      return false;
+    }
+
     const item = this.hero().equipment.slots[slot];
 
     if (!item) {
@@ -349,7 +358,7 @@ export class HeroStoreService {
       })
     );
 
-    this.addHistory('equipment', `${item.name} removed from ${slot}.`);
+    this.addHistory('equipment', `${item.name} removed from ${getEquipmentSlotLabel(slot)}.`);
     return true;
   }
 
@@ -416,6 +425,10 @@ export class HeroStoreService {
   }
 
   stashEquipmentItem(slot: string): StashActionResult {
+    if (!isEquipmentSlotKey(slot)) {
+      return { ok: false, message: 'That equipment slot no longer exists.' };
+    }
+
     const item = this.hero().equipment.slots[slot];
 
     if (!item) {
@@ -498,6 +511,10 @@ export class HeroStoreService {
   }
 
   attachSocketBonus(slot: string, bonusId: string): void {
+    if (!isEquipmentSlotKey(slot)) {
+      return;
+    }
+
     const bonus = this.socketBonusOptions().find((candidate) => candidate.id === bonusId);
     const item = this.hero().equipment.slots[slot];
 
@@ -542,6 +559,10 @@ export class HeroStoreService {
   }
 
   removeSocketBonus(slot: string, bonusId: string): void {
+    if (!isEquipmentSlotKey(slot)) {
+      return;
+    }
+
     const item = this.hero().equipment.slots[slot];
     const bonus = item?.socketBonuses?.find((candidate) => candidate.id === bonusId);
 
@@ -684,7 +705,7 @@ export class HeroStoreService {
   ): StashActionResult {
     const slot = entry.item.slot;
 
-    if (!(slot in this.hero().equipment.slots)) {
+    if (!isEquipmentSlotKey(slot)) {
       return { ok: false, message: 'That equipment slot no longer exists.' };
     }
 
@@ -700,7 +721,10 @@ export class HeroStoreService {
         equipment: {
           slots: {
             ...hero.equipment.slots,
-            [slot]: structuredClone(entry.item)
+            [slot]: {
+              ...structuredClone(entry.item),
+              slot
+            }
           }
         },
         stash: nextStash,
@@ -711,8 +735,8 @@ export class HeroStoreService {
     this.addHistory(
       'stash',
       equippedItem
-        ? `${entry.item.name} re-equipped in ${slot}; ${equippedItem.name} moved to the safe house.`
-        : `${entry.item.name} re-equipped in ${slot}.`
+        ? `${entry.item.name} re-equipped in ${getEquipmentSlotLabel(slot)}; ${equippedItem.name} moved to the safe house.`
+        : `${entry.item.name} re-equipped in ${getEquipmentSlotLabel(slot)}.`
     );
     return { ok: true };
   }
@@ -822,10 +846,7 @@ export class HeroStoreService {
         }
       },
       equipment: {
-        slots: {
-          ...defaults.equipment.slots,
-          ...parsed.equipment?.slots
-        }
+        slots: this.normalizeEquipmentSlots(parsed.equipment?.slots, defaults.equipment.slots)
       },
       abilities: {
         ...defaults.abilities,
@@ -839,6 +860,30 @@ export class HeroStoreService {
       history: parsed.history ?? defaults.history,
       updatedAt: updatedAt ?? defaults.updatedAt
     };
+  }
+
+  private normalizeEquipmentSlots(
+    value: unknown,
+    defaults: HeroSheet['equipment']['slots']
+  ): HeroSheet['equipment']['slots'] {
+    const slots: HeroSheet['equipment']['slots'] = { ...defaults };
+
+    if (!this.isRecord(value)) {
+      return slots;
+    }
+
+    EQUIPMENT_SLOT_DEFINITIONS.forEach(({ key }) => {
+      const item = value[key];
+
+      slots[key] = this.isValidEquippedItem(item)
+        ? {
+            ...item,
+            slot: key
+          }
+        : slots[key];
+    });
+
+    return slots;
   }
 
   private normalizeCareer(value: unknown): HeroCareer | undefined {
@@ -950,10 +995,7 @@ export class HeroStoreService {
     });
   }
 
-  private getItemAttributeBonus(
-    item: NonNullable<HeroSheet['equipment']['slots'][string]>,
-    attribute: CoreAttributeKey
-  ): number {
+  private getItemAttributeBonus(item: EquippedItem, attribute: CoreAttributeKey): number {
     const itemBonus = item.bonuses?.[attribute] ?? 0;
     const socketBonus = (item.socketBonuses ?? []).reduce(
       (total, bonus) => total + (bonus.attributeBonuses?.[attribute] ?? 0),

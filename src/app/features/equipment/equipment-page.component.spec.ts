@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { EQUIPMENT_SLOT_DEFINITIONS } from '../../core/models/equipment-slots';
 import { EquippedItem, ItemBonus } from '../../core/models/hero.models';
 import { EquipmentPageComponent } from './equipment-page.component';
 import { HeroStoreService } from '../../core/services/hero-store.service';
@@ -26,8 +27,13 @@ describe('EquipmentPageComponent', () => {
   });
 
   it('renders equipment slots with blank values', () => {
+    const labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.slot-name')
+    ).map((slotName) => slotName.textContent?.trim());
     const text = fixture.nativeElement.textContent as string;
 
+    expect(labels).toEqual(EQUIPMENT_SLOT_DEFINITIONS.map((slot) => slot.label));
+    expect(labels.filter((label) => label === 'ring').length).toBe(2);
     expect(text).toContain('main hand');
     expect(text).toContain('Empty slot');
     expect(text).toContain('Add item');

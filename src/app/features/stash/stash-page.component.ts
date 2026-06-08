@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { getEquipmentSlotLabel } from '../../core/models/equipment-slots';
 import { StashEntry } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { StashDisplaySlot } from './stash-page.models';
@@ -59,7 +60,7 @@ export class StashPageComponent {
     }
 
     return [
-      `Equipment · ${entry.item.slot.replace('-', ' ')}`,
+      `Equipment · ${getEquipmentSlotLabel(entry.item.slot)}`,
       `Bonuses: ${this.describeEquipmentBonuses(entry.item)}`,
       entry.item.notes
     ].filter((detail): detail is string => Boolean(detail));

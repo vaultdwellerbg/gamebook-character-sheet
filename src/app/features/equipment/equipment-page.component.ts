@@ -1,4 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  EQUIPMENT_SLOT_DEFINITIONS,
+  type EquipmentSlotKey
+} from '../../core/models/equipment-slots';
 import { EquipmentItemInput, EquippedItem } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
@@ -13,30 +17,36 @@ import { EquipmentItemDialogComponent } from './equipment-item-dialog.component'
 })
 export class EquipmentPageComponent {
   protected readonly store = inject(HeroStoreService);
-  protected readonly selectedBonusBySlot = signal<Partial<Record<string, string>>>({});
-  protected readonly editingSlot = signal<string | null>(null);
+  protected readonly selectedBonusBySlot = signal<Partial<Record<EquipmentSlotKey, string>>>({});
+  protected readonly editingSlot = signal<EquipmentSlotKey | null>(null);
   protected readonly stashMessage = signal<string | null>(null);
 
   protected readonly slots = computed(() =>
-    Object.entries(this.store.hero().equipment.slots).map(([slot, item]) => ({
-      key: slot,
-      label: slot.replace('-', ' '),
-      itemName: item?.name ?? 'Empty slot',
-      item,
-      socketBonuses: item?.socketBonuses ?? [],
-      availableBonuses: this.store
-        .socketBonusOptions()
-        .filter(
-          (bonus) => !(item?.socketBonuses ?? []).some((attached) => attached.id === bonus.id)
-        ),
-      summary: item ? `Bonuses: ${buildSummary(item)}` : 'Ready for a matching piece of equipment.'
-    }))
+    EQUIPMENT_SLOT_DEFINITIONS.map(({ key, label }) => {
+      const item = this.store.hero().equipment.slots[key];
+
+      return {
+        key,
+        label,
+        itemName: item?.name ?? 'Empty slot',
+        item,
+        socketBonuses: item?.socketBonuses ?? [],
+        availableBonuses: this.store
+          .socketBonusOptions()
+          .filter(
+            (bonus) => !(item?.socketBonuses ?? []).some((attached) => attached.id === bonus.id)
+          ),
+        summary: item
+          ? `Bonuses: ${buildSummary(item)}`
+          : 'Ready for a matching piece of equipment.'
+      };
+    })
   );
   protected readonly activeSlot = computed(
     () => this.slots().find((slot) => slot.key === this.editingSlot()) ?? null
   );
 
-  protected openItemDialog(slot: string): void {
+  protected openItemDialog(slot: EquipmentSlotKey): void {
     this.editingSlot.set(slot);
   }
 
@@ -52,20 +62,20 @@ export class EquipmentPageComponent {
     }
   }
 
-  protected unequipItem(slot: string): void {
+  protected unequipItem(slot: EquipmentSlotKey): void {
     this.store.unequipItem(slot);
   }
 
-  protected stashItem(slot: string): void {
+  protected stashItem(slot: EquipmentSlotKey): void {
     const result = this.store.stashEquipmentItem(slot);
     this.stashMessage.set(result.ok ? 'Item stored in the safe house.' : result.message);
   }
 
-  protected updateSelection(slot: string, bonusId: string): void {
+  protected updateSelection(slot: EquipmentSlotKey, bonusId: string): void {
     this.selectedBonusBySlot.update((state) => ({ ...state, [slot]: bonusId }));
   }
 
-  protected attachSelectedBonus(slot: string): void {
+  protected attachSelectedBonus(slot: EquipmentSlotKey): void {
     const slotState = this.slots().find((entry) => entry.key === slot);
     const selectedBonusId = this.selectedBonusBySlot()[slot] ?? slotState?.availableBonuses[0]?.id;
 
@@ -74,15 +84,15 @@ export class EquipmentPageComponent {
     }
   }
 
-  protected removeBonus(slot: string, bonusId: string): void {
+  protected removeBonus(slot: EquipmentSlotKey, bonusId: string): void {
     this.store.removeSocketBonus(slot, bonusId);
   }
 
-  protected selectedBonusId(slot: string, fallbackBonusId: string): string {
+  protected selectedBonusId(slot: EquipmentSlotKey, fallbackBonusId: string): string {
     return this.selectedBonusBySlot()[slot] ?? fallbackBonusId;
   }
 
-  protected updateSelectionFromEvent(slot: string, event: Event): void {
+  protected updateSelectionFromEvent(slot: EquipmentSlotKey, event: Event): void {
     this.updateSelection(slot, getControlValue(event));
   }
 }

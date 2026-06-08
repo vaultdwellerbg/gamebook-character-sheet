@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { EQUIPMENT_SLOT_DEFINITIONS } from '../models/equipment-slots';
 import { EquippedItem, ItemBonus } from '../models/hero.models';
 import { HeroStoreService } from './hero-store.service';
 
@@ -26,6 +27,12 @@ describe('HeroStoreService', () => {
     expect(service.hero().name).toBe('');
     expect(service.hero().attributes.health.current).toBe(30);
     expect(service.hero().gold).toBe(0);
+    expect(Object.keys(service.hero().equipment.slots)).toEqual(
+      EQUIPMENT_SLOT_DEFINITIONS.map((slot) => slot.key)
+    );
+    expect(Object.keys(service.hero().equipment.slots)).not.toContain('boots');
+    expect(Object.keys(service.hero().equipment.slots)).not.toContain('belt');
+    expect(Object.keys(service.hero().equipment.slots)).not.toContain('ring');
     expect(Object.values(service.hero().equipment.slots).every((item) => item === null)).toBeTrue();
     expect(service.hero().backpack).toEqual([]);
     expect(service.hero().stash).toEqual([]);
@@ -271,6 +278,39 @@ describe('HeroStoreService', () => {
     expect(service.hero().equipment.slots['main-hand']).toBeNull();
     expect(service.totalAttributes().magic).toBe(0);
     expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+  });
+
+  it('supports feet and both ring slots while rejecting unknown equipment slots', () => {
+    expect(
+      service.saveEquippedItem('feet', {
+        name: 'Silent Boots',
+        bonuses: { speed: 1 },
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.saveEquippedItem('ring-1', {
+        name: 'Amber Ring',
+        grantedAbilityIds: ['charm']
+      })
+    ).toBeTrue();
+    expect(
+      service.saveEquippedItem('ring-2', {
+        name: 'Moon Ring',
+        grantedAbilityIds: ['focus']
+      })
+    ).toBeTrue();
+
+    expect(service.hero().equipment.slots.feet?.slot).toBe('feet');
+    expect(service.hero().equipment.slots['ring-1']?.name).toBe('Amber Ring');
+    expect(service.hero().equipment.slots['ring-2']?.name).toBe('Moon Ring');
+    expect(
+      service.saveEquippedItem('ring', {
+        name: 'Legacy Ring',
+        grantedAbilityIds: []
+      })
+    ).toBeFalse();
+    expect('ring' in service.hero().equipment.slots).toBeFalse();
   });
 
   it('tracks the active origin of equipped and career abilities', () => {
@@ -921,6 +961,49 @@ describe('HeroStoreService', () => {
       abilityIds: ['heal', 'focus']
     });
     expect(service.hero().abilities.careerAbilityIds).toEqual(['heal', 'focus']);
+  });
+
+  it('ignores unknown equipment slot keys when importing hero JSON', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    heroPayload['equipment'] = {
+      slots: {
+        ...service.hero().equipment.slots,
+        feet: {
+          id: 'silent-boots',
+          name: 'Silent Boots',
+          slot: 'boots',
+          bonuses: { speed: 1 },
+          grantedAbilityIds: []
+        },
+        boots: {
+          id: 'legacy-boots',
+          name: 'Legacy Boots',
+          slot: 'boots',
+          grantedAbilityIds: []
+        },
+        belt: {
+          id: 'legacy-belt',
+          name: 'Legacy Belt',
+          slot: 'belt',
+          grantedAbilityIds: []
+        },
+        ring: {
+          id: 'legacy-ring',
+          name: 'Legacy Ring',
+          slot: 'ring',
+          grantedAbilityIds: []
+        }
+      }
+    };
+
+    const result = service.importHero(JSON.stringify(heroPayload));
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().equipment.slots.feet?.name).toBe('Silent Boots');
+    expect(service.hero().equipment.slots.feet?.slot).toBe('feet');
+    expect('boots' in service.hero().equipment.slots).toBeFalse();
+    expect('belt' in service.hero().equipment.slots).toBeFalse();
+    expect('ring' in service.hero().equipment.slots).toBeFalse();
   });
 
   it('loads older stored hero JSON without stash data as an empty safe house', () => {
