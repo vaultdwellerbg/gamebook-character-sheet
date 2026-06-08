@@ -11,7 +11,7 @@ test('invalid JSON imports surface the parse failure to the user', async () => {
   await expectTextVisible('The import JSON could not be parsed.');
 });
 
-test('valid imports update the hero sheet and reset restores the seeded traveller', async () => {
+test('valid imports update the hero sheet and reset restores the blank traveller shell', async () => {
   const page = await openApp('/settings');
 
   await page.getByPlaceholder('Paste hero JSON here').fill(
@@ -52,9 +52,8 @@ test('valid imports update the hero sheet and reset restores the seeded travelle
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Reset hero' }).click();
 
-  await page.getByRole('heading', { level: 1, name: 'Aren Vale' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'Unnamed Hero' }).waitFor();
   await expectBannerToContain('Traveller');
-  await expectBannerToContain('12');
 });
 
 test('export downloads the current hero JSON and confirms the action', async () => {
@@ -73,8 +72,8 @@ test('export downloads the current hero JSON and confirms the action', async () 
   const exportedJson = await readFile(downloadPath, 'utf8');
 
   await expectTextVisible('Hero JSON exported.');
-  expect(exportedJson).toContain('"name": "Aren Vale"');
-  expect(exportedJson).toContain('"gold": 12');
+  expect(exportedJson).toContain('"name": ""');
+  expect(exportedJson).toContain('"gold": 0');
 });
 
 test('autosave survives a full remount when storage is preserved', async () => {

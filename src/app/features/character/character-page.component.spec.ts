@@ -35,7 +35,7 @@ describe('CharacterPageComponent', () => {
   it('renders the hero name textbox in the path and career card', () => {
     const input = getNameInput();
 
-    expect(input.value).toBe('Aren Vale');
+    expect(input.value).toBe('');
     expect(getPageCard('Path & Career').textContent).toContain('Name');
   });
 
@@ -125,12 +125,18 @@ describe('CharacterPageComponent', () => {
   });
 
   it('renders total attributes instead of base-only values', () => {
+    equipBrawnCharm();
+    fixture.detectChanges();
+
     const brawnCard = getAttributeCard('Brawn');
 
     expect(brawnCard.querySelector('strong')?.textContent?.trim()).toBe('1');
   });
 
   it('shows the bonus hint as a tooltip on the attribute summary', () => {
+    equipBrawnCharm();
+    fixture.detectChanges();
+
     const brawnCard = getAttributeCard('Brawn');
     const summary = brawnCard.querySelector('.attribute-summary') as HTMLElement | null;
     const tooltip = brawnCard.querySelector('[role="tooltip"]') as HTMLElement | null;
@@ -142,6 +148,9 @@ describe('CharacterPageComponent', () => {
   });
 
   it('disables decrementing at the bonus-backed attribute floor', () => {
+    equipBrawnCharm();
+    fixture.detectChanges();
+
     const brawnCard = getAttributeCard('Brawn');
     const decrementButton = brawnCard.querySelector('button') as HTMLButtonElement | null;
 
@@ -151,7 +160,7 @@ describe('CharacterPageComponent', () => {
   it('renders the current gold counter value', () => {
     const goldCard = getGoldCard();
 
-    expect(goldCard.querySelector('strong')?.textContent?.trim()).toBe('12');
+    expect(goldCard.querySelector('strong')?.textContent?.trim()).toBe('0');
   });
 
   it('does not render gold increment or decrement controls', () => {
@@ -177,7 +186,7 @@ describe('CharacterPageComponent', () => {
     input.value = '25';
     input.dispatchEvent(new Event('input'));
 
-    expect(store.hero().gold).toBe(12);
+    expect(store.hero().gold).toBe(0);
 
     getButton(goldCard, 'Set gold').click();
     fixture.detectChanges();
@@ -202,20 +211,20 @@ describe('CharacterPageComponent', () => {
     const historyCount = store.hero().history.length;
     const input = submitGoldInput('');
 
-    expect(store.hero().gold).toBe(12);
+    expect(store.hero().gold).toBe(0);
     expect(store.hero().history.length).toBe(historyCount);
-    expect(input.value).toBe('12');
-    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('12');
+    expect(input.value).toBe('0');
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('0');
   });
 
   it('resets invalid gold input without changing the stored gold', () => {
     const historyCount = store.hero().history.length;
     const input = submitGoldInput('not-a-number');
 
-    expect(store.hero().gold).toBe(12);
+    expect(store.hero().gold).toBe(0);
     expect(store.hero().history.length).toBe(historyCount);
-    expect(input.value).toBe('12');
-    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('12');
+    expect(input.value).toBe('0');
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('0');
   });
 
   it('truncates decimal gold input from the character page', () => {
@@ -237,11 +246,11 @@ describe('CharacterPageComponent', () => {
   it('does not add history when setting gold to its current value', () => {
     const historyCount = store.hero().history.length;
 
-    submitGoldInput('12');
+    submitGoldInput('0');
 
-    expect(store.hero().gold).toBe(12);
+    expect(store.hero().gold).toBe(0);
     expect(store.hero().history.length).toBe(historyCount);
-    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('12');
+    expect(getGoldCard().querySelector('strong')?.textContent?.trim()).toBe('0');
   });
 
   it('renders code words and notes cards', () => {
@@ -352,6 +361,16 @@ describe('CharacterPageComponent', () => {
     }
 
     return card;
+  }
+
+  function equipBrawnCharm(): void {
+    expect(
+      store.saveEquippedItem('main-hand', {
+        name: 'Brawn Charm',
+        bonuses: { brawn: 1 },
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
   }
 
   function getPageCard(label: string): HTMLElement {

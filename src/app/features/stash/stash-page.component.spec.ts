@@ -36,8 +36,11 @@ describe('StashPageComponent', () => {
   });
 
   it('renders stashed equipment and backpack item details', () => {
+    equipIronSword();
+    const flask = addBackpackItem('Flask of Healing');
+
     store.stashEquipmentItem('main-hand');
-    store.stashBackpackItem(store.hero().backpack[0].id);
+    store.stashBackpackItem(flask.id);
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
@@ -50,6 +53,7 @@ describe('StashPageComponent', () => {
   });
 
   it('re-equips an item through the page action', () => {
+    equipIronSword();
     store.stashEquipmentItem('main-hand');
 
     const entry = store.hero().stash[0];
@@ -69,6 +73,7 @@ describe('StashPageComponent', () => {
   });
 
   it('deletes a stashed item through the page action', () => {
+    equipIronSword();
     store.stashEquipmentItem('main-hand');
 
     const entry = store.hero().stash[0];
@@ -87,12 +92,13 @@ describe('StashPageComponent', () => {
   });
 
   it('disables backpack re-equip when the backpack is full', () => {
-    const item = store.hero().backpack[0];
+    const item = addBackpackItem('Flask of Healing');
     store.stashBackpackItem(item.id);
     store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' });
     store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' });
     store.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable' });
     store.addBackpackItem({ name: 'Torch Kit', kind: 'misc' });
+    store.addBackpackItem({ name: 'Field Rations', kind: 'consumable' });
     fixture.detectChanges();
 
     const nativeElement = fixture.nativeElement as HTMLElement;
@@ -104,4 +110,27 @@ describe('StashPageComponent', () => {
     expect(reequipButton?.disabled).toBeTrue();
     expect(nativeElement.textContent).toContain('Backpack is full.');
   });
+
+  function equipIronSword(): void {
+    expect(
+      store.saveEquippedItem('main-hand', {
+        name: 'Iron Sword',
+        bonuses: { brawn: 1 },
+        grantedAbilityIds: ['bleed']
+      })
+    ).toBeTrue();
+  }
+
+  function addBackpackItem(name: string) {
+    expect(store.addBackpackItem({ name, kind: 'consumable', charges: 1 })).toBeTrue();
+
+    const item = store.hero().backpack.find((candidate) => candidate.name === name);
+
+    if (!item) {
+      fail(`Expected ${name} to be in the backpack.`);
+      throw new Error(`Expected ${name} to be in the backpack.`);
+    }
+
+    return item;
+  }
 });

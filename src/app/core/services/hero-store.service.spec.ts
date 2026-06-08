@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { EquippedItem, ItemBonus } from '../models/hero.models';
 import { HeroStoreService } from './hero-store.service';
 
 describe('HeroStoreService', () => {
@@ -20,9 +21,18 @@ describe('HeroStoreService', () => {
     localStorage.removeItem(manualSavesStorageKey);
   });
 
-  it('starts with traveller defaults', () => {
+  it('starts with a blank traveller hero shell and predefined abilities', () => {
     expect(service.hero().path).toBe('traveller');
+    expect(service.hero().name).toBe('');
     expect(service.hero().attributes.health.current).toBe(30);
+    expect(service.hero().gold).toBe(0);
+    expect(Object.values(service.hero().equipment.slots).every((item) => item === null)).toBeTrue();
+    expect(service.hero().backpack).toEqual([]);
+    expect(service.hero().stash).toEqual([]);
+    expect(service.hero().history).toEqual([]);
+    expect(service.hero().abilities.itemAbilityIds).toEqual([]);
+    expect(service.socketBonusOptions()).toEqual([]);
+    expect(service.abilities().length).toBeGreaterThan(100);
     expect(service.hero().codeWords).toEqual([]);
     expect(service.hero().notes).toBe('');
     expect(service.hero().career).toBeUndefined();
@@ -145,6 +155,8 @@ describe('HeroStoreService', () => {
     service.adjustHealth(-999);
     expect(service.hero().attributes.health.current).toBe(0);
 
+    service.setGold(10);
+
     expect(service.setGold(-999)).toBeTrue();
     expect(service.hero().gold).toBe(0);
   });
@@ -171,7 +183,9 @@ describe('HeroStoreService', () => {
     expect(service.hero().history[0]?.message).toBe('Gold set to 19.');
   });
 
-  it('floors negative direct gold values and rejects invalid direct gold values', () => {
+  it('floors negative direct gold values from a positive value and rejects invalid direct gold values', () => {
+    service.setGold(5);
+
     expect(service.setGold(-5)).toBeTrue();
     expect(service.hero().gold).toBe(0);
     expect(service.hero().history[0]?.message).toBe('Gold set to 0.');
@@ -233,9 +247,9 @@ describe('HeroStoreService', () => {
     expect(service.hero().history.length).toBe(historyCount);
   });
 
-  it('includes starter item abilities in active abilities', () => {
+  it('starts without item-backed active abilities', () => {
     const activeIds = service.activeAbilities().map((ability) => ability.id);
-    expect(activeIds).toContain('bleed');
+    expect(activeIds).not.toContain('bleed');
   });
 
   it('equips and unequips equipment items with derived stat and ability updates', () => {
@@ -261,7 +275,10 @@ describe('HeroStoreService', () => {
 
   it('tracks the active origin of equipped and career abilities', () => {
     service.setCareer({ name: 'Battle Mage', abilityIds: ['heal'] });
-    service.attachSocketBonus('main-hand', 'ember-dye');
+    importHeroWithEquipmentItem({
+      ...createIronSword(),
+      socketBonuses: [createEmberDye()]
+    });
 
     const healEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'heal');
     const bleedEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'bleed');
@@ -287,7 +304,7 @@ describe('HeroStoreService', () => {
     expect(fireAuraEntry?.origins).toEqual([
       jasmine.objectContaining({
         kind: 'socket',
-        sourceId: 'ember-dye',
+        sourceId: 'test-ember-dye',
         sourceName: 'Ember Dye',
         slot: 'main-hand',
         parentItemName: 'Iron Sword'
@@ -295,9 +312,11 @@ describe('HeroStoreService', () => {
     ]);
   });
 
-  it('applies socket bonus attributes and granted abilities', () => {
-    service.attachSocketBonus('main-hand', 'swift-rune');
-    service.attachSocketBonus('main-hand', 'ember-dye');
+  it('applies imported socket bonus attributes and granted abilities', () => {
+    importHeroWithEquipmentItem({
+      ...createIronSword(),
+      socketBonuses: [createSwiftRune(), createEmberDye()]
+    });
 
     expect(service.attributeBonusTotals().speed).toBe(1);
     expect(service.attributeBonusTotals().brawn).toBe(1);
@@ -306,13 +325,18 @@ describe('HeroStoreService', () => {
   });
 
   it('keeps total attributes at the bonus floor when the base attribute is zero', () => {
+    equipIronSword();
+
     expect(service.hero().attributes.brawn).toBe(0);
     expect(service.attributeBonusTotals().brawn).toBe(1);
     expect(service.totalAttributes().brawn).toBe(1);
   });
 
   it('decrements base attributes without dropping totals below item bonuses', () => {
-    service.attachSocketBonus('main-hand', 'swift-rune');
+    importHeroWithEquipmentItem({
+      ...createIronSword({ bonuses: {} }),
+      socketBonuses: [createSwiftRune()]
+    });
     expect(service.adjustAttribute('speed', 1)).toBeTrue();
     expect(service.totalAttributes().speed).toBe(2);
 
@@ -331,20 +355,22 @@ describe('HeroStoreService', () => {
     expect(service.hero().history.length).toBe(historyCount);
   });
 
-  it('enforces the three socket bonus limit per item', () => {
-    service.attachSocketBonus('main-hand', 'swift-rune');
-    service.attachSocketBonus('main-hand', 'bulwark-glyph');
-    service.attachSocketBonus('main-hand', 'ember-dye');
-    service.attachSocketBonus('main-hand', 'blood-mark');
+  it('does not attach socket bonuses while no predefined socket bonus options exist', () => {
+    equipIronSword();
+    service.attachSocketBonus('main-hand', 'test-swift-rune');
 
-    const socketBonuses = service.hero().equipment.slots['main-hand']?.socketBonuses ?? [];
-    expect(socketBonuses.length).toBe(3);
-    expect(socketBonuses.map((bonus) => bonus.id)).not.toContain('blood-mark');
+    expect(service.hero().equipment.slots['main-hand']?.socketBonuses).toEqual([]);
+    expect(service.totalAttributes().brawn).toBe(1);
+    expect(service.totalAttributes().speed).toBe(0);
   });
 
-  it('removes socket bonus effects cleanly', () => {
-    service.attachSocketBonus('main-hand', 'blood-mark');
-    service.removeSocketBonus('main-hand', 'blood-mark');
+  it('removes imported socket bonus effects cleanly', () => {
+    importHeroWithEquipmentItem({
+      ...createIronSword(),
+      socketBonuses: [createBloodMark()]
+    });
+
+    service.removeSocketBonus('main-hand', 'test-blood-mark');
 
     expect(service.totalAttributes().brawn).toBe(1);
     expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('leech');
@@ -358,6 +384,8 @@ describe('HeroStoreService', () => {
     expect(
       service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 })
     ).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Torch Kit', kind: 'misc', charges: 2 })).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Field Rations', kind: 'consumable' })).toBeTrue();
     expect(service.hero().backpack.length).toBe(5);
     expect(service.backpackSlotsRemaining()).toBe(0);
     expect(service.addBackpackItem({ name: 'Map Fragment', kind: 'quest' })).toBeFalse();
@@ -375,6 +403,8 @@ describe('HeroStoreService', () => {
   });
 
   it('stashes equipment and removes its active bonuses and abilities', () => {
+    equipIronSword();
+
     expect(service.attributeBonusTotals().brawn).toBe(1);
     expect(service.activeAbilities().map((ability) => ability.id)).toContain('bleed');
 
@@ -390,8 +420,10 @@ describe('HeroStoreService', () => {
   });
 
   it('keeps socket bonus effects inactive while equipment is stashed and restores them on re-equip', () => {
-    service.attachSocketBonus('main-hand', 'swift-rune');
-    service.attachSocketBonus('main-hand', 'ember-dye');
+    importHeroWithEquipmentItem({
+      ...createIronSword(),
+      socketBonuses: [createSwiftRune(), createEmberDye()]
+    });
 
     expect(service.attributeBonusTotals().speed).toBe(1);
     expect(service.attributeBonusTotals().brawn).toBe(1);
@@ -419,11 +451,7 @@ describe('HeroStoreService', () => {
   });
 
   it('stashes backpack items and removes them from the backpack', () => {
-    const item = service.hero().backpack.find((candidate) => candidate.name === 'Flask of Healing');
-    if (!item) {
-      fail('Expected Flask of Healing to be in the backpack.');
-      return;
-    }
+    const item = addFlaskOfHealing();
 
     const result = service.stashBackpackItem(item.id);
 
@@ -438,6 +466,10 @@ describe('HeroStoreService', () => {
   });
 
   it('enforces the four-object safe house limit', () => {
+    equipIronSword();
+    addFlaskOfHealing();
+    addBackpackItem('Map Fragment', 'quest');
+
     expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
 
     for (const item of [...service.hero().backpack]) {
@@ -468,7 +500,7 @@ describe('HeroStoreService', () => {
   });
 
   it('deletes stashed items without changing current equipment or backpack items', () => {
-    const item = service.hero().backpack[0];
+    const item = addFlaskOfHealing();
     const result = service.stashBackpackItem(item.id);
 
     expect(result.ok).toBeTrue();
@@ -494,6 +526,8 @@ describe('HeroStoreService', () => {
   });
 
   it('re-equips stashed equipment into an empty slot', () => {
+    equipIronSword();
+
     expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
 
     const entry = service.hero().stash[0];
@@ -511,6 +545,8 @@ describe('HeroStoreService', () => {
   });
 
   it('re-equips stashed equipment by swapping occupied equipment back into the safe house', () => {
+    equipIronSword();
+
     expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
 
     const entry = service.hero().stash[0];
@@ -536,7 +572,7 @@ describe('HeroStoreService', () => {
   });
 
   it('re-equips stashed backpack items only when the backpack has room', () => {
-    const item = service.hero().backpack[0];
+    const item = addFlaskOfHealing();
     expect(service.stashBackpackItem(item.id).ok).toBeTrue();
 
     const entry = service.hero().stash[0];
@@ -556,6 +592,7 @@ describe('HeroStoreService', () => {
     expect(service.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' })).toBeTrue();
     expect(service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable' })).toBeTrue();
     expect(service.addBackpackItem({ name: 'Torch Kit', kind: 'misc' })).toBeTrue();
+    expect(service.addBackpackItem({ name: 'Field Rations', kind: 'consumable' })).toBeTrue();
     expect(service.backpackSlotsRemaining()).toBe(0);
 
     const blockedEntry = service.hero().stash[0];
@@ -590,11 +627,7 @@ describe('HeroStoreService', () => {
   });
 
   it('updates backpack item uses and notes in place', () => {
-    const existingItem = service.hero().backpack.find((item) => item.name === 'Flask of Healing');
-    if (!existingItem) {
-      fail('Expected Flask of Healing to be in the backpack.');
-      return;
-    }
+    const existingItem = addFlaskOfHealing();
 
     const existingItemId = existingItem.id;
     const result = service.updateBackpackItem(existingItemId, {
@@ -629,7 +662,7 @@ describe('HeroStoreService', () => {
   });
 
   it('keeps stash contents in manual saves and restores them when loaded', () => {
-    const item = service.hero().backpack[0];
+    const item = addFlaskOfHealing();
     expect(service.stashBackpackItem(item.id).ok).toBeTrue();
 
     const saveResult = service.createManualSave('With safe house item');
@@ -825,6 +858,8 @@ describe('HeroStoreService', () => {
   });
 
   it('exports and imports stash contents with the current hero state', () => {
+    equipIronSword();
+
     expect(service.stashEquipmentItem('main-hand').ok).toBeTrue();
     const exported = service.exportHero();
 
@@ -950,11 +985,7 @@ describe('HeroStoreService', () => {
 
   it('normalizes invalid and over-capacity imported stash data', () => {
     const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
-    const ironSword = service.hero().equipment.slots['main-hand'];
-    if (!ironSword) {
-      fail('Expected Iron Sword to be equipped.');
-      return;
-    }
+    const ironSword = createIronSword();
 
     heroPayload['stash'] = [
       {
@@ -995,11 +1026,7 @@ describe('HeroStoreService', () => {
 
   it('returns a failure when stashed equipment targets a missing equipment slot', () => {
     const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
-    const ironSword = service.hero().equipment.slots['main-hand'];
-    if (!ironSword) {
-      fail('Expected Iron Sword to be equipped.');
-      return;
-    }
+    const ironSword = createIronSword();
 
     heroPayload['stash'] = [
       {
@@ -1027,4 +1054,102 @@ describe('HeroStoreService', () => {
     expect(service.importHero('{').ok).toBeFalse();
     expect(service.importHero(JSON.stringify({ foo: 'bar' })).ok).toBeFalse();
   });
+
+  function equipIronSword(): void {
+    expect(
+      service.saveEquippedItem('main-hand', {
+        name: 'Iron Sword',
+        bonuses: { brawn: 1 },
+        grantedAbilityIds: ['bleed']
+      })
+    ).toBeTrue();
+  }
+
+  function createIronSword(overrides: Partial<EquippedItem> = {}): EquippedItem {
+    return {
+      id: 'iron-sword',
+      name: 'Iron Sword',
+      slot: 'main-hand',
+      bonuses: { brawn: 1 },
+      grantedAbilityIds: ['bleed'],
+      socketBonuses: [],
+      ...overrides
+    };
+  }
+
+  function addBackpackItem(
+    name: string,
+    kind: 'consumable' | 'quest' | 'misc' = 'consumable'
+  ): string {
+    expect(service.addBackpackItem({ name, kind, charges: kind === 'quest' ? undefined : 1 }))
+      .withContext(`Expected ${name} to be added to the backpack.`)
+      .toBeTrue();
+
+    const item = service.hero().backpack.find((candidate) => candidate.name === name);
+
+    if (!item) {
+      fail(`Expected ${name} to be in the backpack.`);
+      return '';
+    }
+
+    return item.id;
+  }
+
+  function addFlaskOfHealing(): NonNullable<ReturnType<typeof findBackpackItem>> {
+    addBackpackItem('Flask of Healing');
+
+    const item = findBackpackItem('Flask of Healing');
+
+    if (!item) {
+      fail('Expected Flask of Healing to be in the backpack.');
+      throw new Error('Expected Flask of Healing to be in the backpack.');
+    }
+
+    return item;
+  }
+
+  function findBackpackItem(name: string) {
+    return service.hero().backpack.find((candidate) => candidate.name === name);
+  }
+
+  function importHeroWithEquipmentItem(item: EquippedItem): void {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+
+    heroPayload['equipment'] = {
+      slots: {
+        ...service.hero().equipment.slots,
+        [item.slot]: item
+      }
+    };
+
+    expect(service.importHero(JSON.stringify(heroPayload)).ok).toBeTrue();
+  }
+
+  function createSwiftRune(): ItemBonus {
+    return {
+      id: 'test-swift-rune',
+      kind: 'rune',
+      name: 'Rune of Swiftness',
+      attributeBonuses: { speed: 1 }
+    };
+  }
+
+  function createEmberDye(): ItemBonus {
+    return {
+      id: 'test-ember-dye',
+      kind: 'dye',
+      name: 'Ember Dye',
+      grantedAbilityIds: ['fire-aura']
+    };
+  }
+
+  function createBloodMark(): ItemBonus {
+    return {
+      id: 'test-blood-mark',
+      kind: 'special',
+      name: 'Blood Mark',
+      attributeBonuses: { brawn: 1 },
+      grantedAbilityIds: ['leech']
+    };
+  }
 });

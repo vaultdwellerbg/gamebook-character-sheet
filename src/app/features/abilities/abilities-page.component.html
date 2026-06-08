@@ -58,13 +58,13 @@
           }
         </article>
       } @empty {
-        <p class="empty-state">No active abilities yet beyond the starter gear.</p>
+        <p class="empty-state">No active abilities yet.</p>
       }
     </div>
   </article>
 
   <article class="card card-wide">
-    <p class="section-label">Glossary Seed</p>
+    <p class="section-label">Ability Glossary</p>
     <div class="ability-list glossary-list">
       @for (ability of filteredAbilities(); track ability.id) {
         <article class="ability-card">

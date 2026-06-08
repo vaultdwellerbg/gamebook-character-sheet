@@ -120,7 +120,7 @@ test('character attributes display item-backed totals and stop at the bonus floo
   const page = await openApp('/equipment');
   const dialog = page.getByRole('dialog', { name: 'main hand' });
 
-  await page.getByRole('button', { name: 'Edit item in main hand' }).click();
+  await page.getByRole('button', { name: 'Add item to main hand' }).click();
   await dialog.waitFor();
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Fleet Dagger');
   await dialog.getByRole('spinbutton', { name: 'Speed' }).fill('1');
@@ -155,7 +155,7 @@ test('character gold input updates the live sheet and persists manual totals', a
   const goldCard = page.locator('.attributes article').filter({ hasText: 'Gold' });
   const goldValue = goldCard.locator('strong');
 
-  await expect.poll(async () => (await goldValue.textContent())?.trim()).toBe('12');
+  await expect.poll(async () => (await goldValue.textContent())?.trim()).toBe('0');
   await expect
     .poll(async () => await goldCard.getByRole('button', { name: 'Increase gold' }).count())
     .toBe(0);

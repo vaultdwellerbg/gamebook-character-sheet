@@ -20,12 +20,11 @@ describe('HistoryPageComponent', () => {
     localStorage.removeItem(storageKey);
   });
 
-  it('renders history entries from the hero store', () => {
+  it('renders an empty history stack for a blank hero', () => {
     const nativeElement = fixture.nativeElement as HTMLElement;
     const cards = nativeElement.querySelectorAll('.history-card');
 
-    expect(cards.length).toBeGreaterThan(0);
-    expect(nativeElement.textContent).toContain('Hero sheet created with traveller defaults.');
+    expect(cards.length).toBe(0);
   });
 
   it('renders code word history entries', () => {

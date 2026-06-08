@@ -6,7 +6,7 @@ test('editing an equipped item updates the slot summary and active item abilitie
   const page = await openApp('/equipment');
   const dialog = page.getByRole('dialog', { name: 'main hand' });
 
-  await page.getByRole('button', { name: 'Edit item in main hand' }).click();
+  await page.getByRole('button', { name: 'Add item to main hand' }).click();
   await dialog.waitFor();
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Rune Sabre');
   await dialog.getByRole('spinbutton', { name: 'Speed' }).fill('2');
@@ -28,7 +28,6 @@ test('editing an equipped item updates the slot summary and active item abilitie
 test('equipment hides socket bonus controls until custom bonus data is defined', async () => {
   const page = await openApp('/equipment');
 
-  await expectTextVisible('Iron Sword');
   await expect.poll(async () => await page.getByText('Socket bonuses').isVisible()).toBe(false);
   await expect.poll(async () => await page.getByText('Rune of Swiftness').isVisible()).toBe(false);
   await expect
@@ -45,6 +44,7 @@ test('equipment hides socket bonus controls until custom bonus data is defined',
 test('safe house stashes and re-equips equipment and backpack items', async () => {
   let page = await openApp('/equipment');
 
+  await addEquipmentItem(page, 'Iron Sword');
   await page.getByRole('button', { name: 'Stash item from main hand' }).click();
   await page.getByRole('link', { name: 'Stash' }).click();
 
@@ -59,6 +59,7 @@ test('safe house stashes and re-equips equipment and backpack items', async () =
   await expectTextVisible('Iron Sword');
 
   await page.getByRole('link', { name: 'Backpack' }).click();
+  await addBackpackItem(page, 'Flask of Healing', '1');
   await page.getByRole('button', { name: 'Stash backpack item Flask of Healing' }).click();
   await page.getByRole('link', { name: 'Stash' }).click();
 
@@ -99,7 +100,7 @@ test('backpack items can be added, edited, and removed through the dialog flow',
 
   await page.getByRole('button', { name: 'Remove backpack item Traveler Rope Bundle' }).click();
   await expectTextMissing('Traveler Rope Bundle');
-  await expectTextVisible('2/5 slots used');
+  await expectTextVisible('0/5 slots used');
 });
 
 test('backpack capacity stops at five items and disables further adds', async () => {
@@ -108,6 +109,8 @@ test('backpack capacity stops at five items and disables further adds', async ()
   await addBackpackItem(page, 'Field Rations', '2');
   await addBackpackItem(page, 'Moon Tonic', '1');
   await addBackpackItem(page, 'Torch Kit', '4');
+  await addBackpackItem(page, 'Lockpick Case', '3');
+  await addBackpackItem(page, 'Reserve Flask', '1');
 
   await expectTextVisible('5/5 slots used');
   await expectTextVisible('0 slots remaining');
@@ -123,5 +126,14 @@ async function addBackpackItem(page: Page, name: string, uses: string): Promise<
   await dialog.waitFor();
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
   await dialog.getByRole('spinbutton', { name: 'Uses' }).fill(uses);
+  await dialog.getByRole('button', { name: 'Save Item' }).click();
+}
+
+async function addEquipmentItem(page: Page, name: string): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: 'main hand' });
+
+  await page.getByRole('button', { name: 'Add item to main hand' }).click();
+  await dialog.waitFor();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
   await dialog.getByRole('button', { name: 'Save Item' }).click();
 }

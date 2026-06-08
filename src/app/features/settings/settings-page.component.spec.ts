@@ -108,7 +108,7 @@ describe('SettingsPageComponent', () => {
 
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Aren Vale · Traveller / Field Medic');
+    expect(fixture.nativeElement.textContent).toContain('Unnamed Hero · Traveller / Field Medic');
   });
 
   it('overwrites a duplicate manual save name without increasing the count', () => {
@@ -156,7 +156,7 @@ describe('SettingsPageComponent', () => {
     getButtonByText('Load and replace current state').click();
     fixture.detectChanges();
 
-    expect(store.hero().gold).toBe(12);
+    expect(store.hero().gold).toBe(0);
     expect(component['message']()).toContain('loaded');
   });
 

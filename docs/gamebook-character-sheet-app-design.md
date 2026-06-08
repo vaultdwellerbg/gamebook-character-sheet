@@ -54,7 +54,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Hero name
 - Path and career at the top of the sheet
 - Core attributes: speed, brawn, magic, armour, health
-- Starting hero preset with `health: 30` and the other attributes at `0`
+- Blank hero shell with `health: 30`, the other attributes at `0`, no items, no gold, and no history
 - Quick increment and decrement controls for tracked values
 - Separate display for current and bonus-derived values where useful
 - Code words tracked as unique hero-level keywords
@@ -346,7 +346,8 @@ Because of that, the app should treat ability entries as structured data rather 
 - Expose computed signals for `activeAbilities`, `backpackSlotsRemaining`, `totalAttributes`, `canEquipItem`, and `activeSetBonuses`
 - Expose stash-specific computed state such as remaining safe-house capacity
 - Persist through a `StorageService` that syncs after each meaningful change
-- Store rules metadata separately so slots, sets, abilities, and socket bonuses are data-driven
+- Store rules metadata separately so slots, sets, predefined abilities, and future socket bonuses are data-driven
+- Keep predefined abilities generated from the glossary; do not seed starter hero equipment, backpack items, gold, or history
 - Keep combat state isolated so it can be added later without reshaping the base hero model
 
 ### Component strategy
@@ -418,7 +419,7 @@ Because of that, the app should treat ability entries as structured data rather 
 ### Phase 2
 
 - Add abilities screen and career management flow
-- Parse the glossary from `docs/abilities.md` into structured seed data
+- Parse the glossary from `docs/abilities.md` into structured predefined ability data
 - Add import and export
 - Refine responsive mobile layout
 - Move slot, set, and ability definitions into structured data files

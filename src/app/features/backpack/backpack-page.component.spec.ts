@@ -45,9 +45,12 @@ describe('BackpackPageComponent', () => {
     expect(slotTexts.some((text) => text.includes('Smoke Bomb'))).toBeTrue();
 
     const itemId = store.hero().backpack.find((item) => item.name === 'Smoke Bomb')?.id;
-    expect(itemId).toBeDefined();
+    if (!itemId) {
+      fail('Expected Smoke Bomb to be in the backpack.');
+      return;
+    }
 
-    store.removeBackpackItem(itemId!);
+    store.removeBackpackItem(itemId);
     fixture.detectChanges();
 
     slotTexts = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.slot')).map(
@@ -64,16 +67,19 @@ describe('BackpackPageComponent', () => {
     expect(store.hero().backpack.some((item) => item.name === 'Lockpick Case')).toBeTrue();
 
     const itemId = store.hero().backpack.find((item) => item.name === 'Lockpick Case')?.id;
-    expect(itemId).toBeDefined();
+    if (!itemId) {
+      fail('Expected Lockpick Case to be in the backpack.');
+      return;
+    }
 
-    component['removeItem'](itemId!);
+    component['removeItem'](itemId);
     fixture.detectChanges();
 
     expect(store.hero().backpack.some((item) => item.name === 'Lockpick Case')).toBeFalse();
   });
 
   it('stashes a backpack item through the component action', () => {
-    const item = store.hero().backpack[0];
+    const item = addBackpackItem('Flask of Healing');
 
     component['stashItem'](item.id);
     fixture.detectChanges();
@@ -86,6 +92,9 @@ describe('BackpackPageComponent', () => {
   });
 
   it('renders item actions as accessible icon buttons', () => {
+    addBackpackItem('Flask of Healing');
+    fixture.detectChanges();
+
     const nativeElement = fixture.nativeElement as HTMLElement;
     const flaskActions = [
       'Edit backpack item Flask of Healing',
@@ -106,20 +115,18 @@ describe('BackpackPageComponent', () => {
   });
 
   it('disables backpack stash actions when the safe house is full', () => {
+    store.saveEquippedItem('main-hand', {
+      name: 'Iron Sword',
+      bonuses: { brawn: 1 },
+      grantedAbilityIds: ['bleed']
+    });
     store.stashEquipmentItem('main-hand');
 
-    for (const item of [...store.hero().backpack]) {
+    for (const name of ['Flask of Healing', 'Map Fragment', 'Smoke Bomb']) {
+      const item = addBackpackItem(name);
       store.stashBackpackItem(item.id);
     }
 
-    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' });
-    const smokeBomb = store.hero().backpack.find((item) => item.name === 'Smoke Bomb');
-    if (!smokeBomb) {
-      fail('Expected Smoke Bomb to be in the backpack.');
-      return;
-    }
-
-    store.stashBackpackItem(smokeBomb.id);
     store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' });
     fixture.detectChanges();
 
@@ -137,6 +144,8 @@ describe('BackpackPageComponent', () => {
     store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 });
     store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', charges: 3 });
     store.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 });
+    store.addBackpackItem({ name: 'Torch Kit', kind: 'misc', charges: 2 });
+    store.addBackpackItem({ name: 'Field Rations', kind: 'consumable', charges: 1 });
     fixture.detectChanges();
 
     expect(store.backpackSlotsRemaining()).toBe(0);
@@ -149,7 +158,7 @@ describe('BackpackPageComponent', () => {
   });
 
   it('opens edit mode and updates a backpack item through the dialog flow', () => {
-    const itemId = store.hero().backpack[0].id;
+    const itemId = addBackpackItem('Flask of Healing').id;
 
     component['openEditDialog'](itemId);
     component['saveItem']({
@@ -163,4 +172,17 @@ describe('BackpackPageComponent', () => {
     expect(store.hero().backpack[0].notes).toBe('Empty');
     expect(component['editingItem']()).toBeNull();
   });
+
+  function addBackpackItem(name: string) {
+    expect(store.addBackpackItem({ name, kind: 'consumable', charges: 1 })).toBeTrue();
+
+    const item = store.hero().backpack.find((candidate) => candidate.name === name);
+
+    if (!item) {
+      fail(`Expected ${name} to be in the backpack.`);
+      throw new Error(`Expected ${name} to be in the backpack.`);
+    }
+
+    return item;
+  }
 });

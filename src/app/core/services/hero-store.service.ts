@@ -1,5 +1,6 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
-import { ABILITIES, INITIAL_HERO, SOCKET_BONUS_OPTIONS } from '../data/seed-data';
+import { GENERATED_ABILITIES } from '../data/generated/abilities.generated';
+import { createDefaultHero } from '../data/hero-defaults';
 import {
   ActiveAbilityEntry,
   ActiveAbilityOrigin,
@@ -36,8 +37,8 @@ export class HeroStoreService {
   readonly maxStashItems = MAX_STASH_ITEMS;
   readonly hero = this.heroState.asReadonly();
   readonly manualSaves = this.manualSavesState.asReadonly();
-  readonly abilities = signal<AbilityDefinition[]>(ABILITIES).asReadonly();
-  readonly socketBonusOptions = signal<ItemBonus[]>(SOCKET_BONUS_OPTIONS).asReadonly();
+  readonly abilities = signal<AbilityDefinition[]>(GENERATED_ABILITIES).asReadonly();
+  readonly socketBonusOptions = signal<ItemBonus[]>([]).asReadonly();
 
   readonly backpackSlotsRemaining = computed(() => Math.max(0, 5 - this.hero().backpack.length));
   readonly stashSlotsRemaining = computed(() =>
@@ -600,7 +601,7 @@ export class HeroStoreService {
   }
 
   resetHero(): void {
-    this.heroState.set(this.syncDerivedAbilities(INITIAL_HERO));
+    this.heroState.set(this.syncDerivedAbilities(createDefaultHero()));
   }
 
   createManualSave(name: string): ManualSaveResult {
@@ -762,16 +763,16 @@ export class HeroStoreService {
     const saved = this.storage?.getItem(STORAGE_KEY);
 
     if (!saved) {
-      return INITIAL_HERO;
+      return createDefaultHero();
     }
 
     try {
       const parsed = JSON.parse(saved) as unknown;
       return this.isValidHeroSheet(parsed)
         ? this.syncDerivedAbilities(this.mergeHeroWithDefaults(parsed, parsed.updatedAt))
-        : INITIAL_HERO;
+        : createDefaultHero();
     } catch {
-      return INITIAL_HERO;
+      return createDefaultHero();
     }
   }
 
@@ -807,34 +808,36 @@ export class HeroStoreService {
   }
 
   private mergeHeroWithDefaults(parsed: HeroSheet, updatedAt: string | undefined): HeroSheet {
+    const defaults = createDefaultHero(updatedAt);
+
     return {
-      ...INITIAL_HERO,
+      ...defaults,
       ...parsed,
       attributes: {
-        ...INITIAL_HERO.attributes,
+        ...defaults.attributes,
         ...parsed.attributes,
         health: {
-          ...INITIAL_HERO.attributes.health,
+          ...defaults.attributes.health,
           ...parsed.attributes?.health
         }
       },
       equipment: {
         slots: {
-          ...INITIAL_HERO.equipment.slots,
+          ...defaults.equipment.slots,
           ...parsed.equipment?.slots
         }
       },
       abilities: {
-        ...INITIAL_HERO.abilities,
+        ...defaults.abilities,
         ...parsed.abilities
       },
-      backpack: parsed.backpack ?? INITIAL_HERO.backpack,
+      backpack: parsed.backpack ?? defaults.backpack,
       stash: this.normalizeStashEntries(parsed.stash),
       codeWords: this.normalizeCodeWords(parsed.codeWords),
-      notes: typeof parsed.notes === 'string' ? parsed.notes : INITIAL_HERO.notes,
+      notes: typeof parsed.notes === 'string' ? parsed.notes : defaults.notes,
       career: this.normalizeCareer(parsed.career),
-      history: parsed.history ?? INITIAL_HERO.history,
-      updatedAt: updatedAt ?? INITIAL_HERO.updatedAt
+      history: parsed.history ?? defaults.history,
+      updatedAt: updatedAt ?? defaults.updatedAt
     };
   }
 
@@ -859,7 +862,7 @@ export class HeroStoreService {
       return null;
     }
 
-    const validIds = new Set(ABILITIES.map((ability) => ability.id));
+    const validIds = new Set(GENERATED_ABILITIES.map((ability) => ability.id));
     const abilityIds = input.abilityIds.reduce<string[]>((ids, abilityId) => {
       if (!validIds.has(abilityId) || ids.includes(abilityId) || ids.length >= 2) {
         return ids;
