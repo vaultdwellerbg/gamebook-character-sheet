@@ -92,15 +92,44 @@ test('backpack items can be added, edited, and removed through the dialog flow',
   await dialog.waitFor();
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Traveler Rope Bundle');
   await dialog.getByRole('combobox', { name: 'Kind' }).selectOption('misc');
-  await dialog.getByRole('spinbutton', { name: 'Uses' }).fill('5');
+  await expect
+    .poll(async () => await dialog.getByRole('spinbutton', { name: 'Uses' }).count())
+    .toBe(0);
   await dialog.getByRole('button', { name: 'Save Item' }).click();
 
   await expectTextVisible('Traveler Rope Bundle');
-  await expectTextVisible('misc · 5 use');
+  await expectTextVisible('misc');
+  await expectTextMissing('misc · 3 use');
 
   await page.getByRole('button', { name: 'Remove backpack item Traveler Rope Bundle' }).click();
   await expectTextMissing('Traveler Rope Bundle');
   await expectTextVisible('0/5 slots used');
+});
+
+test('backpack item abilities are active while carried and inactive while stashed', async () => {
+  const page = await openApp('/backpack');
+
+  await addBackpackItem(page, 'Field Manual', '1', 'heal');
+
+  await expectTextVisible('Field Manual');
+  await expectTextVisible('abilities: Heal');
+
+  await page.getByRole('link', { name: 'Abilities' }).click();
+  await expectTextVisible('From: Field Manual in backpack');
+
+  await page.getByRole('link', { name: 'Backpack' }).click();
+  await page.getByRole('button', { name: 'Stash backpack item Field Manual' }).click();
+  await page.getByRole('link', { name: 'Abilities' }).click();
+
+  await expectTextMissing('From: Field Manual in backpack');
+
+  await page.getByRole('link', { name: 'Stash' }).click();
+  await expectTextVisible('Abilities: Heal');
+
+  await page.getByRole('button', { name: 'Re-equip Field Manual' }).click();
+  await page.getByRole('link', { name: 'Abilities' }).click();
+
+  await expectTextVisible('From: Field Manual in backpack');
 });
 
 test('backpack capacity stops at five items and disables further adds', async () => {
@@ -119,13 +148,24 @@ test('backpack capacity stops at five items and disables further adds', async ()
     .toBe(true);
 });
 
-async function addBackpackItem(page: Page, name: string, uses: string): Promise<void> {
+async function addBackpackItem(
+  page: Page,
+  name: string,
+  uses: string,
+  abilitySearch?: string
+): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Backpack Entry' });
 
   await page.getByRole('button', { name: 'Add to backpack' }).click();
   await dialog.waitFor();
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
   await dialog.getByRole('spinbutton', { name: 'Uses' }).fill(uses);
+
+  if (abilitySearch) {
+    await dialog.getByRole('searchbox', { name: 'Abilities' }).fill(abilitySearch);
+    await dialog.getByRole('button', { name: /Heal/ }).click();
+  }
+
   await dialog.getByRole('button', { name: 'Save Item' }).click();
 }
 

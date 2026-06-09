@@ -7,6 +7,7 @@ const __dirname = dirname(__filename);
 
 const sourcePath = resolve(__dirname, '../docs/abilities.md');
 const outputPath = resolve(__dirname, '../src/app/core/data/generated/abilities.generated.ts');
+const ABILITY_TYPE_PATTERN = String.raw`(?:mo|co|pa|sp|co(?: \+ (?:mo|pa|sp))+|-)`;
 
 const source = readFileSync(sourcePath, 'utf8');
 const entries = parseEntries(source);
@@ -52,7 +53,7 @@ function parseEntries(markdown) {
 }
 
 function isEntryStart(line) {
-  return /^-?\s*[A-Z][A-Za-z'’!\-\s]+\((?:mo|co|pa|sp|co \+ pa|-)\):/.test(line);
+  return new RegExp(String.raw`^-?\s*[A-Z][A-Za-z'’!\-\s]+\(${ABILITY_TYPE_PATTERN}\):`).test(line);
 }
 
 function parseEntry(rawEntry) {
@@ -61,7 +62,7 @@ function parseEntry(rawEntry) {
     .replace(/\s+/g, ' ')
     .trim();
   const match = compact.match(
-    /^(?<name>.+?)\s*\((?<type>mo|co|pa|sp|co \+ pa|-)\):\s*(?<text>.+)$/
+    new RegExp(String.raw`^(?<name>.+?)\s*\((?<type>${ABILITY_TYPE_PATTERN})\):\s*(?<text>.+)$`)
   );
 
   if (!match?.groups) {
@@ -93,7 +94,11 @@ function normaliseType(rawType) {
     return 'set';
   }
 
-  return rawType === 'co + pa' ? 'unknown' : rawType;
+  if (rawType.startsWith('co +')) {
+    return 'co';
+  }
+
+  return rawType.includes(' + ') ? 'unknown' : rawType;
 }
 
 function extractRequirements(text) {

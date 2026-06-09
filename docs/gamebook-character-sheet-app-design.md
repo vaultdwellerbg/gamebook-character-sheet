@@ -253,7 +253,9 @@ export interface BackpackItem {
   id: string;
   name: string;
   kind: 'consumable' | 'quest' | 'misc';
+  // Uses are tracked only for consumable items.
   charges?: number;
+  grantedAbilityIds: string[];
   notes?: string;
 }
 
@@ -345,7 +347,8 @@ Because of that, the app should treat ability entries as structured data rather 
 - Stashed equipment does not contribute active abilities, attributes, or socket bonuses
 - Re-equipping stashed equipment restores its original slot and can swap the currently equipped item into the stash
 - Re-equipping stashed backpack items is blocked when the backpack is full
-- Active abilities are computed from the career, equipped items, active set bonuses, and item socket bonuses
+- Active abilities are computed from the career, equipped items, carried backpack items, active set bonuses, and item socket bonuses
+- Backpack item abilities are active while the item is carried, inactive while stashed, and restored when re-equipped from the safe house
 - Editing career replaces the previous career name and attached abilities
 - The sheet always shows path and career together at the top
 - Code words are stored uniquely with case-insensitive duplicate prevention
@@ -403,8 +406,9 @@ Because of that, the app should treat ability entries as structured data rather 
 - Add, remove, and inspect item actions
 - Stash action for moving a backpack item into the safe house
 - Backpack-only item management with no equip-to-slot flow
+- Optional ability attachment for backpack items, using the same generated ability glossary as equipment
 - Overflow prevention messaging
-- Charges for usable items when relevant
+- Uses tracked only for consumable items
 
 ### Stash screen
 

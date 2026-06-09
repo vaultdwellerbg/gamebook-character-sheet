@@ -71,6 +71,10 @@ export class AbilitiesPageComponent {
       return `${origin.sourceName} on ${origin.parentItemName}`;
     }
 
+    if (origin.kind === 'backpack') {
+      return `${origin.sourceName} in backpack`;
+    }
+
     if (origin.kind === 'item') {
       return origin.sourceName;
     }

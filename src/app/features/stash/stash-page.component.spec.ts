@@ -37,7 +37,7 @@ describe('StashPageComponent', () => {
 
   it('renders stashed equipment and backpack item details', () => {
     equipIronSword();
-    const flask = addBackpackItem('Flask of Healing');
+    const flask = addBackpackItem('Flask of Healing', ['heal']);
 
     store.stashEquipmentItem('main-hand');
     store.stashBackpackItem(flask.id);
@@ -50,6 +50,7 @@ describe('StashPageComponent', () => {
     expect(text).toContain('ability bleed');
     expect(text).toContain('Flask of Healing');
     expect(text).toContain('Backpack · consumable · 1 use');
+    expect(text).toContain('Abilities: Heal');
   });
 
   it('re-equips an item through the page action', () => {
@@ -94,11 +95,11 @@ describe('StashPageComponent', () => {
   it('disables backpack re-equip when the backpack is full', () => {
     const item = addBackpackItem('Flask of Healing');
     store.stashBackpackItem(item.id);
-    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' });
-    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' });
-    store.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable' });
-    store.addBackpackItem({ name: 'Torch Kit', kind: 'misc' });
-    store.addBackpackItem({ name: 'Field Rations', kind: 'consumable' });
+    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', grantedAbilityIds: [] });
+    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', grantedAbilityIds: [] });
+    store.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', grantedAbilityIds: [] });
+    store.addBackpackItem({ name: 'Torch Kit', kind: 'misc', grantedAbilityIds: [] });
+    store.addBackpackItem({ name: 'Field Rations', kind: 'consumable', grantedAbilityIds: [] });
     fixture.detectChanges();
 
     const nativeElement = fixture.nativeElement as HTMLElement;
@@ -121,8 +122,15 @@ describe('StashPageComponent', () => {
     ).toBeTrue();
   }
 
-  function addBackpackItem(name: string) {
-    expect(store.addBackpackItem({ name, kind: 'consumable', charges: 1 })).toBeTrue();
+  function addBackpackItem(name: string, grantedAbilityIds: string[] = []) {
+    expect(
+      store.addBackpackItem({
+        name,
+        kind: 'consumable',
+        charges: 1,
+        grantedAbilityIds
+      })
+    ).toBeTrue();
 
     const item = store.hero().backpack.find((candidate) => candidate.name === name);
 

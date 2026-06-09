@@ -908,7 +908,7 @@ export const GENERATED_ABILITIES: AbilityDefinition[] = [
   {
     id: 'meditation',
     name: 'Meditation',
-    type: 'unknown',
+    type: 'co',
     summary: 'Instead of rolling for a damage score, you can cast meditation.',
     rulesText:
       'Instead of rolling for a damage score, you can cast meditation. This automatically heals 1 health at the end of every combat round for the duration of the combat.'
@@ -1394,5 +1394,423 @@ export const GENERATED_ABILITIES: AbilityDefinition[] = [
     rulesText:
       'If you win a round, you can use the total of your attack speed dice for your damage score (adding your brawn as normal). You can only use this ability once per combat. (Note: you cannot use modifier abilities to alter these dice results once they are used for your damage score.)',
     usageLimit: 'You can only use this ability once per combat.'
+  },
+  {
+    id: 'snake-strike',
+    name: 'Snake strike',
+    type: 'pa',
+    summary:
+      'Before the first combat round begins you may automatically inflict 2 damage dice to a single opponent, ignoring armour.',
+    rulesText:
+      '(requires a snake in the left hand.) Before the first combat round begins you may automatically inflict 2 damage dice to a single opponent, ignoring armour. This will also inflict any harmful passive abilities you have, such as bleed and venom.',
+    requirements: ['A snake in the left hand.']
+  },
+  {
+    id: 'sneak',
+    name: 'Sneak',
+    type: 'mo',
+    summary: 'You may change the result of one of your opponent’s speed dice to a .',
+    rulesText:
+      'You may change the result of one of your opponent’s speed dice to a . This ability can only be used once per combat.',
+    usageLimit: 'This ability can only be used once per combat.'
+  },
+  {
+    id: 'spirit-mark',
+    name: 'Spirit mark',
+    type: 'co',
+    summary:
+      'When your damage score causes health damage to an opponent, you can also mark them with an ancestral rune.',
+    rulesText:
+      'When your damage score causes health damage to an opponent, you can also mark them with an ancestral rune. In subsequent combat rounds, the mark allows you to increase your damage score by 2 against this same opponent for the remainder of the battle. Allies also benefit from this modifier. Spirit mark can only be used once per combat.',
+    usageLimit: 'Spirit mark can only be used once per combat.'
+  },
+  {
+    id: 'spirit-ward',
+    name: 'Spirit ward',
+    type: 'mo',
+    summary:
+      'Cast this spell any time in combat, on yourself or an ally, to raise armour by 6 for one combat round.',
+    rulesText:
+      'Cast this spell any time in combat, on yourself or an ally, to raise armour by 6 for one combat round. Spirit ward can only be used once per combat.',
+    usageLimit: 'Spirit ward can only be used once per combat.'
+  },
+  {
+    id: 'stagger',
+    name: 'Stagger',
+    type: 'co',
+    summary: 'If your damage score causes health damage to your opponent, you can stagger them.',
+    rulesText:
+      'If your damage score causes health damage to your opponent, you can stagger them. This lowers their armour to zero for the next combat round only. You can only use stagger once per combat.',
+    usageLimit: 'You can only use stagger once per combat.'
+  },
+  {
+    id: 'steadfast',
+    name: 'Steadfast',
+    type: 'pa',
+    summary: 'You are immune to knockdown.',
+    rulesText: 'You are immune to knockdown. If an opponent has this ability, you can ignore it.'
+  },
+  {
+    id: 'steal',
+    name: 'Steal',
+    type: 'mo',
+    summary:
+      'Use this ability any time in combat to automatically raise one of your attributes (speed, brawn, magic or armour) to match your opponent’s.',
+    rulesText:
+      'Use this ability any time in combat to automatically raise one of your attributes (speed, brawn, magic or armour) to match your opponent’s. The effect wears off at the end of the combat round. You can only use steal once per combat.',
+    usageLimit: 'You can only use steal once per combat.'
+  },
+  {
+    id: 'stone-rain',
+    name: 'Stone rain',
+    type: 'co',
+    summary: 'Instead of rolling for damage after winning a round, you can cast stone rain.',
+    rulesText:
+      'Instead of rolling for damage after winning a round, you can cast stone rain. This will automatically inflict 1 damage die to a single opponent, ignoring armour. In each consecutive round, stone rain will double its damage on the same opponent. (In the second round, you would roll 2 damage dice, the third round 4 damage dice.) If you use another ability (of any type) or lose a round, stone rain ends. This ability will last up to three rounds (4 damage dice). It can only be cast once per combat.',
+    usageLimit: 'It can only be cast once per combat.'
+  },
+  {
+    id: 'stone-skin',
+    name: 'Stone skin',
+    type: 'co',
+    summary: 'Instead of rolling for a damage score, you can activate stone skin.',
+    rulesText:
+      'Instead of rolling for a damage score, you can activate stone skin. This lowers your speed by 2. Stone skin can be removed at any time by winning a combat round and choosing not to roll for damage. While in stone skin: If an opponent wins a combat round, roll a die. On a or result, their blow glances off your stone skin and they do not roll for damage. You cannot use any abilities other than trample. Passive abilities that have already been applied (such as bleed) will continue to damage opponents.'
+  },
+  {
+    id: 'stun',
+    name: 'Stun',
+    type: 'sp',
+    summary: '(see Webbed).',
+    rulesText: '(see Webbed). You can only use stun once per combat.',
+    usageLimit: 'You can only use stun once per combat.',
+    linkedAbilityNames: ['Webbed']
+  },
+  {
+    id: 'suppress',
+    name: 'Suppress',
+    type: 'mo',
+    summary: 'Reduce the result of your opponent’s attack speed by 2 for one combat round.',
+    rulesText:
+      'Reduce the result of your opponent’s attack speed by 2 for one combat round. Suppress can only be used once per combat.',
+    usageLimit: 'Suppress can only be used once per combat.'
+  },
+  {
+    id: 'sure-edge',
+    name: 'Sure edge',
+    type: 'mo',
+    summary: 'If your hero is equipped with an axe, sword, dagger or spear, you can use sure edge.',
+    rulesText:
+      'If your hero is equipped with an axe, sword, dagger or spear, you can use sure edge. This adds 1 to each die you roll for your damage score for the duration of the combat.'
+  },
+  {
+    id: 'sure-grip',
+    name: 'Sure grip',
+    type: 'mo',
+    summary: 'All results can be changed to a result when rolling for your attack speed.',
+    rulesText: 'All results can be changed to a result when rolling for your attack speed.'
+  },
+  {
+    id: 'surefooted',
+    name: 'Surefooted',
+    type: 'mo',
+    summary: 'You may re-roll all of your hero’s speed dice.',
+    rulesText:
+      'You may re-roll all of your hero’s speed dice. You must accept the result of the second roll. Surefooted can only be used once per combat.',
+    usageLimit: 'Surefooted can only be used once per combat.'
+  },
+  {
+    id: 'surge',
+    name: 'Surge',
+    type: 'co',
+    summary: 'A powerful attack that increases your magic score by 3.',
+    rulesText:
+      'A powerful attack that increases your magic score by 3. However, in the next combat round you must lower your speed by 1. This ability can only be used once per combat.',
+    usageLimit: 'This ability can only be used once per combat.'
+  },
+  {
+    id: 'swarm',
+    name: 'Swarm',
+    type: 'co',
+    summary: 'Instead of rolling for a damage score, you can unleash a swarm of bugs.',
+    rulesText:
+      'Instead of rolling for a damage score, you can unleash a swarm of bugs. Roll 1 damage die and apply this to a single opponent, ignoring armour. In the next combat round only, their speed is lowered by 1. This ability can only be used once per combat.',
+    usageLimit: 'This ability can only be used once per combat.'
+  },
+  {
+    id: 'sweet-spot',
+    name: 'Sweet spot',
+    type: 'pa',
+    summary: 'Before a combat begins, choose a number 1–6.',
+    rulesText:
+      'Before a combat begins, choose a number 1–6. Each time your opponent rolls a die with this result when rolling for attack speed, they automatically take 2 damage.'
+  },
+  {
+    id: 'thorn-armour',
+    name: 'Thorn armour',
+    type: 'co',
+    summary: 'Use this ability to raise your armour by 3 for one combat round.',
+    rulesText:
+      'Use this ability to raise your armour by 3 for one combat round. It also inflicts 1 damage die, ignoring armour, to all your opponents (roll once and apply the same damage to each opponent). This ability can only be used once per combat.',
+    usageLimit: 'This ability can only be used once per combat.'
+  },
+  {
+    id: 'thorn-cage',
+    name: 'Thorn cage',
+    type: 'co',
+    summary: 'Instead of rolling for a damage score, you can cast thorn cage.',
+    rulesText:
+      'Instead of rolling for a damage score, you can cast thorn cage. It automatically encases one opponent in a cage of thorns, inflicting 1 damage die (ignoring armour). It also inflicts 1 point of damage to the same opponent at the end of each combat round for the duration of the combat. Thorn cage can only be used once per combat.',
+    usageLimit: 'Thorn cage can only be used once per combat.'
+  },
+  {
+    id: 'thorns',
+    name: 'Thorns',
+    type: 'pa',
+    summary:
+      'You automatically inflict 1 damage to all of your opponents, at the end of every combat round.',
+    rulesText:
+      'You automatically inflict 1 damage to all of your opponents, at the end of every combat round. This ability ignores armour.'
+  },
+  {
+    id: 'time-shift',
+    name: 'Time shift',
+    type: 'sp',
+    summary: 'You may raise your speed to match your opponent’s for three combat rounds.',
+    rulesText:
+      'You may raise your speed to match your opponent’s for three combat rounds. You cannot play another speed ability until time shift has faded. This ability can only be used once per combat.',
+    usageLimit: 'This ability can only be used once per combat.'
+  },
+  {
+    id: 'tome-raider',
+    name: 'Tome raider',
+    type: 'pa',
+    summary: 'Using the monocle you are able to unlock the hidden secrets of the arcane.',
+    rulesText:
+      'Using the monocle you are able to unlock the hidden secrets of the arcane. You may automatically add 2 magic to each spell book in your possession.'
+  },
+  {
+    id: 'toxicology',
+    name: 'Toxicology',
+    type: 'pa',
+    summary: 'You are immune to all delirium, disease and venom effects.',
+    rulesText: 'You are immune to all delirium, disease and venom effects.'
+  },
+  {
+    id: 'trample',
+    name: 'Trample',
+    type: 'co',
+    summary: 'Instead of rolling for a damage score, you can trample.',
+    rulesText:
+      'Instead of rolling for a damage score, you can trample. Roll 3 damage dice and apply the result to each of your opponents, ignoring armour. You can only use trample once per combat.',
+    usageLimit: 'You can only use trample once per combat.'
+  },
+  {
+    id: 'tranquillity',
+    name: 'Tranquillity',
+    type: 'pa',
+    summary:
+      'You may heal 2 health a round when you use the meditation ability, instead of only 1.',
+    rulesText:
+      'You may heal 2 health a round when you use the meditation ability, instead of only 1.'
+  },
+  {
+    id: 'tremor-strike',
+    name: 'Tremor strike',
+    type: 'sp',
+    summary: 'Make the ground beneath your enemies’ feet tremble.',
+    rulesText:
+      'Make the ground beneath your enemies’ feet tremble. This lowers opponents’ speed by 2 for two combat rounds.'
+  },
+  {
+    id: 'trickster',
+    name: 'Trickster',
+    type: 'mo',
+    summary: 'You may swap one of your opponent’s speed die for your own.',
+    rulesText:
+      'You may swap one of your opponent’s speed die for your own. You can only use trickster once per combat.',
+    usageLimit: 'You can only use trickster once per combat.'
+  },
+  {
+    id: 'turn-up-the-heat',
+    name: 'Turn up the heat',
+    type: 'pa',
+    summary: 'Increase the damage caused by fire aura by 1.',
+    rulesText:
+      'Increase the damage caused by fire aura by 1. Allies in team battles also benefit from this increase.'
+  },
+  {
+    id: 'underhand',
+    name: 'Underhand',
+    type: 'mo',
+    summary:
+      'If you get a double when rolling for attack speed but your result is lower than your opponent’s, you can use underhand to automatically win the round.',
+    rulesText:
+      'If you get a double when rolling for attack speed but your result is lower than your opponent’s, you can use underhand to automatically win the round. Underhand can only be used once per combat.',
+    usageLimit: 'Underhand can only be used once per combat.'
+  },
+  {
+    id: 'unstoppable',
+    name: 'Unstoppable',
+    type: 'mo',
+    summary:
+      'When an opponent wins a combat round, you may spend 5 health to automatically win it back and roll for damage.',
+    rulesText:
+      'When an opponent wins a combat round, you may spend 5 health to automatically win it back and roll for damage. You can only use unstoppable once per combat.',
+    usageLimit: 'You can only use unstoppable once per combat.'
+  },
+  {
+    id: 'vampirism',
+    name: 'Vampirism',
+    type: 'mo',
+    summary:
+      'When you inflict damage to your opponent you can heal yourself for half the amount of health your opponent has lost, rounding up.',
+    rulesText:
+      'When you inflict damage to your opponent you can heal yourself for half the amount of health your opponent has lost, rounding up. You can only use vampirism once per combat.',
+    usageLimit: 'You can only use vampirism once per combat.'
+  },
+  {
+    id: 'vanish',
+    name: 'Vanish',
+    type: 'co',
+    summary: '(see Dodge).',
+    rulesText:
+      '(see Dodge). Use vanish to turn invisible for several seconds, avoiding your opponent’s damage for one round. You can only use vanish once per combat.',
+    usageLimit: 'You can only use vanish once per combat.',
+    linkedAbilityNames: ['Dodge']
+  },
+  {
+    id: 'veil',
+    name: 'Veil',
+    type: 'co',
+    summary:
+      'Use this ability when you have lost a combat round to avoid taking damage from your opponent’s damage score.',
+    rulesText:
+      'Use this ability when you have lost a combat round to avoid taking damage from your opponent’s damage score. You may also increase your speed by 1 for the duration of the next combat round. You can only use veil once per combat.',
+    usageLimit: 'You can only use veil once per combat.'
+  },
+  {
+    id: 'venom',
+    name: 'Venom',
+    type: 'pa',
+    summary:
+      'If your damage dice/damage score causes health damage to your opponent, they lose a further 2 health at the end of every combat round for the remainder of the combat.',
+    rulesText:
+      'If your damage dice/damage score causes health damage to your opponent, they lose a further 2 health at the end of every combat round for the remainder of the combat. This ability ignores armour.'
+  },
+  {
+    id: 'vindicator',
+    name: 'Vindicator',
+    type: 'pa',
+    summary:
+      'You may use your double-punch ability twice in the same combat and add 2 to the result each time.',
+    rulesText:
+      'You may use your double-punch ability twice in the same combat and add 2 to the result each time.'
+  },
+  {
+    id: 'volcanism-set',
+    name: 'Volcanism set',
+    type: 'pa',
+    summary:
+      'If your hero is wearing all three items from the volcanism set (head, gloves and chest) then you may use the volcanism ability.',
+    rulesText:
+      'If your hero is wearing all three items from the volcanism set (head, gloves and chest) then you may use the volcanism ability. This allows you to use back draft, fire aura, sear and fire shield (if available) without counting them towards your quota of hexed abilities.'
+  },
+  {
+    id: 'volley',
+    name: 'Volley',
+    type: 'co',
+    summary:
+      'Instead of rolling for a damage score, you can use volley to shower your enemies with arrows.',
+    rulesText:
+      'Instead of rolling for a damage score, you can use volley to shower your enemies with arrows. Roll 1 damage die and apply the result to each of your opponents, ignoring their armour. You can only use volley once per combat.',
+    usageLimit: 'You can only use volley once per combat.'
+  },
+  {
+    id: 'vortex',
+    name: 'Vortex',
+    type: 'co',
+    summary:
+      'Instead of rolling for a damage score, you can cast vortex – a spinning whirlwind of dark energy.',
+    rulesText:
+      'Instead of rolling for a damage score, you can cast vortex – a spinning whirlwind of dark energy. At the start of each subsequent combat round, roll a die. On a or result, you have been hit by the vortex and must lose 2 health. A result of or higher, each opponent is hit instead and must lose 2 health. Once cast, the vortex stays in play for the rest of the combat. The die result cannot be modified.'
+  },
+  {
+    id: 'war-paint',
+    name: 'War paint',
+    type: 'mo',
+    summary: 'The runes on your body give you greater protection and strength.',
+    rulesText:
+      'The runes on your body give you greater protection and strength. You may raise your brawn or armour score by 3 for one combat round. You can only use war paint once per combat.',
+    usageLimit: 'You can only use war paint once per combat.'
+  },
+  {
+    id: 'wave',
+    name: 'Wave',
+    type: 'co',
+    summary: 'Assault your enemies with a wave of mental energy.',
+    rulesText:
+      'Assault your enemies with a wave of mental energy. This does damage equal to your current magic score, ignoring armour. You can proportion this damage amongst any/all of your opponents, but no single opponent can take more than half of your magic score, rounding up. You can only use wave once per combat',
+    usageLimit: 'You can only use wave once per combat'
+  },
+  {
+    id: 'weaver',
+    name: 'Weaver',
+    type: 'pa',
+    summary: 'Each time you play a combat ability, you may heal 2 health.',
+    rulesText: 'Each time you play a combat ability, you may heal 2 health.'
+  },
+  {
+    id: 'webbed',
+    name: 'Webbed',
+    type: 'sp',
+    summary:
+      'This ability reduces the number of dice your opponent can roll for attack speed by 1, for one combat round only.',
+    rulesText:
+      'This ability reduces the number of dice your opponent can roll for attack speed by 1, for one combat round only. You can only use this ability once per combat.',
+    usageLimit: 'You can only use this ability once per combat.'
+  },
+  {
+    id: 'wild-child',
+    name: 'Wild child',
+    type: 'mo',
+    summary: 'You may add 1 to your die result, when using the ley line infusion ability.',
+    rulesText: 'You may add 1 to your die result, when using the ley line infusion ability.'
+  },
+  {
+    id: 'windblast',
+    name: 'Windblast',
+    type: 'sp',
+    summary: '(see Webbed.) You can only use windblast once per combat.',
+    rulesText: '(see Webbed.) You can only use windblast once per combat.',
+    usageLimit: 'You can only use windblast once per combat.',
+    linkedAbilityNames: ['Webbed']
+  },
+  {
+    id: 'wisdom',
+    name: 'Wisdom',
+    type: 'mo',
+    summary: 'Use any time in combat to raise your magic score by 2 for one combat round.',
+    rulesText:
+      'Use any time in combat to raise your magic score by 2 for one combat round. You can only use this ability once per combat.',
+    usageLimit: 'You can only use this ability once per combat.'
+  },
+  {
+    id: 'wish-master',
+    name: 'Wish master',
+    type: 'sp',
+    summary: 'You can cast this spell at the start of a combat round to grow into a giant.',
+    rulesText:
+      'You can cast this spell at the start of a combat round to grow into a giant. Your speed is lowered by 1 but your magic and armour are increased by 2 for the remainder of the combat. Wish master can only be used once per combat.',
+    usageLimit: 'Wish master can only be used once per combat.'
+  },
+  {
+    id: 'wither',
+    name: 'Wither',
+    type: 'co',
+    summary: 'Instead of rolling for a damage score, you can cast wither.',
+    rulesText:
+      'Instead of rolling for a damage score, you can cast wither. This inflicts 2 damage dice to a single opponent, ignoring armour. It also reduces their brawn or magic score by 1 for the remainder of the combat. You can only use wither once per combat.',
+    usageLimit: 'You can only use wither once per combat.'
   }
 ];

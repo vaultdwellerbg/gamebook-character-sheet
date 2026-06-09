@@ -53,10 +53,15 @@ export class StashPageComponent {
 
   private describeEntry(entry: StashEntry): string[] {
     if (entry.itemType === 'backpack') {
-      const uses = entry.item.charges !== undefined ? ` · ${entry.item.charges} use` : '';
-      return [`Backpack · ${entry.item.kind}${uses}`, entry.item.notes].filter(
-        (detail): detail is string => Boolean(detail)
-      );
+      const uses =
+        entry.item.kind === 'consumable' && entry.item.charges !== undefined
+          ? ` · ${entry.item.charges} use`
+          : '';
+      return [
+        `Backpack · ${entry.item.kind}${uses}`,
+        this.describeBackpackAbilities(entry.item),
+        entry.item.notes
+      ].filter((detail): detail is string => Boolean(detail));
     }
 
     return [
@@ -85,6 +90,17 @@ export class StashPageComponent {
 
   private canReequip(entry: StashEntry): boolean {
     return entry.itemType === 'equipment' || this.store.backpackSlotsRemaining() > 0;
+  }
+
+  private describeBackpackAbilities(
+    item: Extract<StashEntry, { itemType: 'backpack' }>['item']
+  ): string {
+    const abilityNames = this.store
+      .abilities()
+      .filter((ability) => item.grantedAbilityIds.includes(ability.id))
+      .map((ability) => ability.name);
+
+    return abilityNames.length ? `Abilities: ${abilityNames.join(', ')}` : '';
   }
 
   private disabledReason(entry: StashEntry): string | null {

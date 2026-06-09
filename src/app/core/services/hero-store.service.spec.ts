@@ -418,17 +418,45 @@ describe('HeroStoreService', () => {
 
   it('adds and removes backpack items while respecting the five-slot limit', () => {
     expect(
-      service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 })
+      service.addBackpackItem({
+        name: 'Smoke Bomb',
+        kind: 'consumable',
+        charges: 1,
+        grantedAbilityIds: []
+      })
     ).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', charges: 3 })).toBeTrue();
     expect(
-      service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 })
+      service.addBackpackItem({
+        name: 'Lockpick Case',
+        kind: 'misc',
+        charges: 3,
+        grantedAbilityIds: []
+      })
     ).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Torch Kit', kind: 'misc', charges: 2 })).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Field Rations', kind: 'consumable' })).toBeTrue();
+    expect(
+      service.addBackpackItem({
+        name: 'Reserve Flask',
+        kind: 'consumable',
+        charges: 1,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({
+        name: 'Torch Kit',
+        kind: 'misc',
+        charges: 2,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Field Rations', kind: 'consumable', grantedAbilityIds: [] })
+    ).toBeTrue();
     expect(service.hero().backpack.length).toBe(5);
     expect(service.backpackSlotsRemaining()).toBe(0);
-    expect(service.addBackpackItem({ name: 'Map Fragment', kind: 'quest' })).toBeFalse();
+    expect(
+      service.addBackpackItem({ name: 'Map Fragment', kind: 'quest', grantedAbilityIds: [] })
+    ).toBeFalse();
 
     const smokeBomb = service.hero().backpack.find((item) => item.name === 'Smoke Bomb');
     if (!smokeBomb) {
@@ -440,6 +468,186 @@ describe('HeroStoreService', () => {
 
     expect(service.hero().backpack.length).toBe(4);
     expect(service.backpackSlotsRemaining()).toBe(1);
+  });
+
+  it('tracks backpack item uses only for consumables', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Traveler Rope',
+        kind: 'consumable',
+        charges: 3,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({
+        name: 'Lockpick Case',
+        kind: 'misc',
+        charges: 5,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({
+        name: 'Map Fragment',
+        kind: 'quest',
+        charges: 2,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+
+    expect(service.hero().backpack.find((item) => item.name === 'Traveler Rope')?.charges).toBe(3);
+    expect(service.hero().backpack.find((item) => item.name === 'Lockpick Case')?.charges).toBe(
+      undefined
+    );
+    expect(service.hero().backpack.find((item) => item.name === 'Map Fragment')?.charges).toBe(
+      undefined
+    );
+  });
+
+  it('clears backpack item uses when editing a consumable into a quest or misc item', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Traveler Rope',
+        kind: 'consumable',
+        charges: 3,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({
+        name: 'Old Tonic',
+        kind: 'consumable',
+        charges: 2,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+
+    const rope = service.hero().backpack.find((item) => item.name === 'Traveler Rope');
+    const tonic = service.hero().backpack.find((item) => item.name === 'Old Tonic');
+    if (!rope || !tonic) {
+      fail('Expected test backpack items to be present.');
+      return;
+    }
+
+    expect(
+      service.updateBackpackItem(rope.id, {
+        name: 'Traveler Rope Bundle',
+        kind: 'misc',
+        charges: 99,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.updateBackpackItem(tonic.id, {
+        name: 'Old Tonic Label',
+        kind: 'quest',
+        charges: 99,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+
+    expect(service.hero().backpack.find((item) => item.id === rope.id)?.charges).toBeUndefined();
+    expect(service.hero().backpack.find((item) => item.id === tonic.id)?.charges).toBeUndefined();
+  });
+
+  it('adds backpack item abilities as active abilities while carried', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Field Manual',
+        kind: 'misc',
+        charges: 1,
+        grantedAbilityIds: ['heal', '', 'heal', 'missing-ability', 'focus']
+      })
+    ).toBeTrue();
+
+    const item = service.hero().backpack.find((candidate) => candidate.name === 'Field Manual');
+    const activeIds = service.activeAbilities().map((ability) => ability.id);
+    const healEntry = service.activeAbilityEntries().find((entry) => entry.ability.id === 'heal');
+
+    expect(item?.grantedAbilityIds).toEqual(['heal', 'missing-ability', 'focus']);
+    expect(service.hero().abilities.itemAbilityIds).toEqual(['heal', 'missing-ability', 'focus']);
+    expect(activeIds).toContain('heal');
+    expect(activeIds).toContain('focus');
+    expect(activeIds).not.toContain('missing-ability');
+    expect(healEntry?.origins).toEqual([
+      jasmine.objectContaining({
+        kind: 'backpack',
+        sourceId: item?.id,
+        sourceName: 'Field Manual'
+      })
+    ]);
+  });
+
+  it('updates and removes backpack item abilities from active abilities', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Field Manual',
+        kind: 'misc',
+        charges: 1,
+        grantedAbilityIds: ['heal']
+      })
+    ).toBeTrue();
+
+    const item = service.hero().backpack.find((candidate) => candidate.name === 'Field Manual');
+    if (!item) {
+      fail('Expected Field Manual to be in the backpack.');
+      return;
+    }
+
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('heal');
+
+    expect(
+      service.updateBackpackItem(item.id, {
+        name: 'Field Manual',
+        kind: 'misc',
+        charges: 1,
+        grantedAbilityIds: ['bleed']
+      })
+    ).toBeTrue();
+
+    expect(service.hero().backpack[0]?.grantedAbilityIds).toEqual(['bleed']);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('bleed');
+
+    expect(service.removeBackpackItem(item.id)).toBeTrue();
+
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('bleed');
+    expect(service.hero().abilities.itemAbilityIds).toEqual([]);
+  });
+
+  it('deactivates backpack item abilities while stashed and restores them on re-equip', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Field Manual',
+        kind: 'misc',
+        charges: 1,
+        grantedAbilityIds: ['heal']
+      })
+    ).toBeTrue();
+
+    const item = service.hero().backpack[0];
+
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('heal');
+    expect(service.stashBackpackItem(item.id).ok).toBeTrue();
+
+    expect(service.hero().backpack).toEqual([]);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+    expect(service.hero().abilities.itemAbilityIds).toEqual([]);
+    expect(service.hero().stash[0]?.item).toEqual(
+      jasmine.objectContaining({ name: 'Field Manual', grantedAbilityIds: ['heal'] })
+    );
+
+    const entry = service.hero().stash[0];
+    if (!entry) {
+      fail('Expected Field Manual to be stashed.');
+      return;
+    }
+
+    expect(service.reequipStashItem(entry.id).ok).toBeTrue();
+
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('heal');
+    expect(service.hero().abilities.itemAbilityIds).toEqual(['heal']);
   });
 
   it('stashes equipment and removes its active bonuses and abilities', () => {
@@ -516,7 +724,9 @@ describe('HeroStoreService', () => {
       expect(service.stashBackpackItem(item.id).ok).toBeTrue();
     }
 
-    expect(service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' })).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', grantedAbilityIds: [] })
+    ).toBeTrue();
     const smokeBomb = service.hero().backpack.find((item) => item.name === 'Smoke Bomb');
     if (!smokeBomb) {
       fail('Expected Smoke Bomb to be in the backpack.');
@@ -628,11 +838,25 @@ describe('HeroStoreService', () => {
     expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeTrue();
 
     expect(service.stashBackpackItem(item.id).ok).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable' })).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' })).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable' })).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Torch Kit', kind: 'misc' })).toBeTrue();
-    expect(service.addBackpackItem({ name: 'Field Rations', kind: 'consumable' })).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', grantedAbilityIds: [] })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', grantedAbilityIds: [] })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({
+        name: 'Reserve Flask',
+        kind: 'consumable',
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Torch Kit', kind: 'misc', grantedAbilityIds: [] })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({ name: 'Field Rations', kind: 'consumable', grantedAbilityIds: [] })
+    ).toBeTrue();
     expect(service.backpackSlotsRemaining()).toBe(0);
 
     const blockedEntry = service.hero().stash[0];
@@ -674,6 +898,7 @@ describe('HeroStoreService', () => {
       name: 'Flask of Healing',
       kind: 'consumable',
       charges: 0,
+      grantedAbilityIds: [],
       notes: 'Spent during the last fight.'
     });
 
@@ -727,6 +952,45 @@ describe('HeroStoreService', () => {
     expect(loadResult.ok).toBeTrue();
     expect(service.hero().stash[0]?.item.name).toBe(item.name);
     expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
+  });
+
+  it('keeps backpack item abilities in manual saves and restores them when loaded', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Field Manual',
+        kind: 'misc',
+        grantedAbilityIds: ['heal', 'focus']
+      })
+    ).toBeTrue();
+
+    const saveResult = service.createManualSave('With backpack abilities');
+    if (!saveResult.ok) {
+      fail(saveResult.message);
+      return;
+    }
+
+    expect(saveResult.save.hero.backpack[0]?.grantedAbilityIds).toEqual(['heal', 'focus']);
+
+    const item = service.hero().backpack[0];
+    if (!item) {
+      fail('Expected Field Manual to be in the backpack.');
+      return;
+    }
+    expect(service.removeBackpackItem(item.id)).toBeTrue();
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+
+    const loadResult = service.loadManualSave(saveResult.save.id);
+
+    expect(loadResult.ok).toBeTrue();
+    expect(service.hero().backpack[0]).toEqual(
+      jasmine.objectContaining({
+        name: 'Field Manual',
+        grantedAbilityIds: ['heal', 'focus']
+      })
+    );
+    expect(service.activeAbilities().map((ability) => ability.id)).toEqual(
+      jasmine.arrayContaining(['heal', 'focus'])
+    );
   });
 
   it('keeps code words and notes in manual saves and restores them when loaded', () => {
@@ -920,6 +1184,34 @@ describe('HeroStoreService', () => {
     expect(service.hero().equipment.slots['main-hand']).toBeNull();
   });
 
+  it('exports and imports backpack item abilities with the current hero state', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Field Manual',
+        kind: 'misc',
+        grantedAbilityIds: ['heal', 'focus']
+      })
+    ).toBeTrue();
+    const exported = service.exportHero();
+
+    service.resetHero();
+    expect(service.hero().backpack).toEqual([]);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+
+    const result = service.importHero(exported);
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().backpack[0]).toEqual(
+      jasmine.objectContaining({
+        name: 'Field Manual',
+        grantedAbilityIds: ['heal', 'focus']
+      })
+    );
+    expect(service.activeAbilities().map((ability) => ability.id)).toEqual(
+      jasmine.arrayContaining(['heal', 'focus'])
+    );
+  });
+
   it('imports older hero JSON without stash data as an empty safe house', () => {
     const legacyHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
     delete legacyHero['stash'];
@@ -932,6 +1224,119 @@ describe('HeroStoreService', () => {
     expect(service.hero().stash).toEqual([]);
     expect(service.hero().codeWords).toEqual([]);
     expect(service.hero().notes).toBe('');
+  });
+
+  it('defaults older imported backpack items without abilities to an empty ability list', () => {
+    const legacyHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    legacyHero['backpack'] = [
+      {
+        id: 'legacy-flask',
+        name: 'Legacy Flask',
+        kind: 'consumable',
+        charges: 1
+      },
+      {
+        id: 'legacy-map',
+        name: 'Legacy Map',
+        kind: 'quest',
+        charges: 7
+      }
+    ];
+    legacyHero['stash'] = [
+      {
+        id: 'stash-legacy-flask',
+        itemType: 'backpack',
+        storedAt: '2026-06-02T00:00:00.000Z',
+        item: {
+          id: 'stashed-legacy-flask',
+          name: 'Stashed Legacy Flask',
+          kind: 'consumable',
+          charges: 1
+        }
+      },
+      {
+        id: 'stash-legacy-map',
+        itemType: 'backpack',
+        storedAt: '2026-06-02T00:00:00.000Z',
+        item: {
+          id: 'stashed-legacy-map',
+          name: 'Stashed Legacy Map',
+          kind: 'quest',
+          charges: 3
+        }
+      }
+    ];
+
+    const result = service.importHero(JSON.stringify(legacyHero));
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().backpack[0]?.grantedAbilityIds).toEqual([]);
+    expect(service.hero().backpack[1]).toEqual(
+      jasmine.objectContaining({
+        name: 'Legacy Map',
+        kind: 'quest',
+        grantedAbilityIds: []
+      })
+    );
+    expect(service.hero().backpack[1]?.charges).toBeUndefined();
+    expect(service.hero().stash[0]?.item).toEqual(
+      jasmine.objectContaining({ name: 'Stashed Legacy Flask', grantedAbilityIds: [] })
+    );
+    const stashedLegacyMap = service.hero().stash[1];
+    expect(stashedLegacyMap).toEqual(
+      jasmine.objectContaining({
+        itemType: 'backpack',
+        item: jasmine.objectContaining({
+          name: 'Stashed Legacy Map',
+          kind: 'quest',
+          grantedAbilityIds: []
+        })
+      })
+    );
+    if (!stashedLegacyMap || stashedLegacyMap.itemType !== 'backpack') {
+      fail('Expected the second stash entry to be a backpack item.');
+      return;
+    }
+    expect(stashedLegacyMap.item.charges).toBeUndefined();
+  });
+
+  it('filters malformed imported backpack ability ids to strings', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    heroPayload['backpack'] = [
+      {
+        id: 'imported-manual',
+        name: 'Imported Manual',
+        kind: 'misc',
+        grantedAbilityIds: ['heal', 7, '', 'focus', 'heal', false, { id: 'bleed' }]
+      }
+    ];
+    heroPayload['stash'] = [
+      {
+        id: 'stash-imported-manual',
+        itemType: 'backpack',
+        storedAt: '2026-06-02T00:00:00.000Z',
+        item: {
+          id: 'stashed-imported-manual',
+          name: 'Stashed Imported Manual',
+          kind: 'misc',
+          grantedAbilityIds: ['bleed', null, 'bleed', 42]
+        }
+      }
+    ];
+
+    const result = service.importHero(JSON.stringify(heroPayload));
+
+    expect(result.ok).toBeTrue();
+    expect(service.hero().backpack[0]?.grantedAbilityIds).toEqual(['heal', 'focus']);
+    expect(service.hero().abilities.itemAbilityIds).toEqual(['heal', 'focus']);
+
+    const stashedEntry = service.hero().stash[0];
+    if (!stashedEntry || stashedEntry.itemType !== 'backpack') {
+      fail('Expected the imported stash entry to be a backpack item.');
+      return;
+    }
+
+    expect(stashedEntry.item.grantedAbilityIds).toEqual(['bleed']);
   });
 
   it('normalizes malformed imported code words and invalid notes', () => {
@@ -1164,7 +1569,14 @@ describe('HeroStoreService', () => {
     name: string,
     kind: 'consumable' | 'quest' | 'misc' = 'consumable'
   ): string {
-    expect(service.addBackpackItem({ name, kind, charges: kind === 'quest' ? undefined : 1 }))
+    expect(
+      service.addBackpackItem({
+        name,
+        kind,
+        charges: kind === 'quest' ? undefined : 1,
+        grantedAbilityIds: []
+      })
+    )
       .withContext(`Expected ${name} to be added to the backpack.`)
       .toBeTrue();
 

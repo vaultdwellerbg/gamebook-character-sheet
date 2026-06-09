@@ -84,6 +84,59 @@ button {
   color: white;
 }
 
+.ability-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.ability-suggestions {
+  display: grid;
+  gap: 8px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.suggestion-button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.suggestion-button strong {
+  font-size: 0.95rem;
+}
+
+.suggestion-button small,
+.ability-chip span {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.68rem;
+}
+
+.selected-abilities {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ability-chip {
+  width: auto;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.suggestion-button,
+.ability-chip {
+  background: rgba(255, 251, 242, 0.86);
+  border: 1px solid var(--line);
+  color: inherit;
+  text-align: left;
+}
+
 .dialog-backdrop {
   background: rgba(33, 22, 12, 0.64);
 }

@@ -47,18 +47,22 @@ export interface EquipmentItemInput {
   notes?: string;
 }
 
+export type BackpackItemKind = 'consumable' | 'quest' | 'misc';
+
 export interface BackpackItem {
   id: string;
   name: string;
-  kind: 'consumable' | 'quest' | 'misc';
+  kind: BackpackItemKind;
   charges?: number;
+  grantedAbilityIds: string[];
   notes?: string;
 }
 
 export interface BackpackItemInput {
   name: string;
-  kind: 'consumable' | 'quest' | 'misc';
+  kind: BackpackItemKind;
   charges?: number;
+  grantedAbilityIds: string[];
   notes?: string;
 }
 
@@ -106,7 +110,7 @@ export interface HeroCareerInput {
 }
 
 export interface ActiveAbilityOrigin {
-  kind: 'career' | 'item' | 'socket' | 'set';
+  kind: 'career' | 'item' | 'backpack' | 'socket' | 'set';
   sourceId: string;
   sourceName: string;
   slot?: string;

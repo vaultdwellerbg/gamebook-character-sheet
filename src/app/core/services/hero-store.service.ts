@@ -120,6 +120,12 @@ export class HeroStoreService {
       });
     });
 
+    this.hero().backpack.forEach((item) => {
+      this.addAbilityOrigins(item.grantedAbilityIds, originMap, [
+        { kind: 'backpack', sourceId: item.id, sourceName: item.name }
+      ]);
+    });
+
     this.addAbilityOrigins(this.hero().abilities.activeSetAbilityIds, originMap, [
       { kind: 'set', sourceId: 'active-set', sourceName: 'Set bonus' }
     ]);
@@ -398,7 +404,7 @@ export class HeroStoreService {
       backpack: this.hero().backpack.map((candidate) =>
         candidate.id === itemId
           ? {
-              ...candidate,
+              id: candidate.id,
               ...normalized
             }
           : candidate
@@ -760,11 +766,13 @@ export class HeroStoreService {
   }
 
   private patchHero(patch: Partial<HeroSheet>): void {
-    this.heroState.update((hero) => ({
-      ...hero,
-      ...patch,
-      updatedAt: new Date().toISOString()
-    }));
+    this.heroState.update((hero) =>
+      this.syncDerivedAbilities({
+        ...hero,
+        ...patch,
+        updatedAt: new Date().toISOString()
+      })
+    );
   }
 
   private addHistory(type: HeroSheet['history'][number]['type'], message: string): void {
@@ -852,7 +860,7 @@ export class HeroStoreService {
         ...defaults.abilities,
         ...parsed.abilities
       },
-      backpack: parsed.backpack ?? defaults.backpack,
+      backpack: this.normalizeBackpackItems(parsed.backpack),
       stash: this.normalizeStashEntries(parsed.stash),
       codeWords: this.normalizeCodeWords(parsed.codeWords),
       notes: typeof parsed.notes === 'string' ? parsed.notes : defaults.notes,
@@ -938,7 +946,38 @@ export class HeroStoreService {
 
     return value
       .filter((entry): entry is StashEntry => this.isValidStashEntry(entry))
+      .map((entry) =>
+        entry.itemType === 'backpack'
+          ? {
+              ...entry,
+              item: this.normalizeBackpackItem(entry.item)
+            }
+          : entry
+      )
       .slice(0, this.maxStashItems);
+  }
+
+  private normalizeBackpackItems(value: unknown): BackpackItem[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    return value
+      .filter((item): item is BackpackItem => this.isValidBackpackItem(item))
+      .slice(0, 5)
+      .map((item) => this.normalizeBackpackItem(item));
+  }
+
+  private normalizeBackpackItem(item: BackpackItem): BackpackItem {
+    const { charges, ...itemWithoutCharges } = item;
+
+    return {
+      ...itemWithoutCharges,
+      ...(item.kind === 'consumable' && charges !== undefined ? { charges } : {}),
+      grantedAbilityIds: this.normalizeAbilityIds(
+        Array.isArray(item.grantedAbilityIds) ? item.grantedAbilityIds : []
+      )
+    };
   }
 
   private normalizeCodeWords(value: unknown): string[] {
@@ -965,7 +1004,7 @@ export class HeroStoreService {
   }
 
   private syncDerivedAbilities(hero: HeroSheet): HeroSheet {
-    const itemAbilityIds = Object.values(hero.equipment.slots).flatMap((item) =>
+    const equipmentAbilityIds = Object.values(hero.equipment.slots).flatMap((item) =>
       item
         ? [
             ...item.grantedAbilityIds,
@@ -973,13 +1012,14 @@ export class HeroStoreService {
           ]
         : []
     );
+    const backpackAbilityIds = hero.backpack.flatMap((item) => item.grantedAbilityIds);
 
     return {
       ...hero,
       abilities: {
         ...hero.abilities,
         careerAbilityIds: [...(hero.career?.abilityIds ?? [])],
-        itemAbilityIds: [...new Set(itemAbilityIds)]
+        itemAbilityIds: [...new Set([...equipmentAbilityIds, ...backpackAbilityIds])]
       }
     };
   }
@@ -1130,7 +1170,7 @@ export class HeroStoreService {
     const bonuses = Object.fromEntries(
       Object.entries(input.bonuses ?? {}).filter(([, value]) => Boolean(value))
     ) as EquipmentItemInput['bonuses'];
-    const grantedAbilityIds = [...new Set((input.grantedAbilityIds ?? []).filter(Boolean))];
+    const grantedAbilityIds = this.normalizeAbilityIds(input.grantedAbilityIds);
     const notes = input.notes?.trim() || undefined;
 
     return {
@@ -1148,12 +1188,24 @@ export class HeroStoreService {
       return null;
     }
 
-    const charges = input.charges ?? undefined;
     return {
       name,
       kind: input.kind,
-      charges,
+      ...(input.kind === 'consumable' && input.charges !== undefined
+        ? { charges: input.charges }
+        : {}),
+      grantedAbilityIds: this.normalizeAbilityIds(input.grantedAbilityIds),
       notes: input.notes?.trim() || undefined
     };
+  }
+
+  private normalizeAbilityIds(value: readonly unknown[] | undefined): string[] {
+    return [
+      ...new Set(
+        (value ?? []).filter(
+          (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0
+        )
+      )
+    ];
   }
 }

@@ -64,6 +64,21 @@ describe('AbilitiesPageComponent', () => {
     expect(text).not.toContain('Requirements:');
   });
 
+  it('shows backpack item active ability origins', () => {
+    component['store'].addBackpackItem({
+      name: 'Field Manual',
+      kind: 'misc',
+      charges: 1,
+      grantedAbilityIds: ['heal']
+    });
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain('Heal');
+    expect(text).toContain('From: Field Manual in backpack');
+  });
+
   it('does not show the career name when no career abilities are attached', () => {
     component['store'].setCareer({ name: 'Silent Cartographer', abilityIds: [] });
     fixture.detectChanges();

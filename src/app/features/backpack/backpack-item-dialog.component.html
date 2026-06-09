@@ -32,23 +32,59 @@
       <div class="field-grid">
         <label>
           <span>Kind</span>
-          <select formControlName="kind">
+          <select formControlName="kind" (change)="updateKind($event)">
             <option value="consumable">Consumable</option>
             <option value="quest">Quest</option>
             <option value="misc">Misc</option>
           </select>
         </label>
 
-        <label>
-          <span>Uses</span>
-          <input formControlName="charges" type="number" min="0" />
-        </label>
+        @if (tracksUses()) {
+          <label>
+            <span>Uses</span>
+            <input formControlName="charges" type="number" min="0" />
+          </label>
+        }
       </div>
 
       <label>
         <span>Notes</span>
         <textarea formControlName="notes" rows="4" placeholder="Optional notes"></textarea>
       </label>
+
+      <div class="ability-picker">
+        <label>
+          <span>Abilities</span>
+          <input
+            type="search"
+            placeholder="Search abilities"
+            [value]="abilitySearch()"
+            (input)="updateAbilitySearch($event)"
+          />
+        </label>
+
+        @if (abilitySuggestions().length) {
+          <div class="ability-suggestions">
+            @for (ability of abilitySuggestions(); track ability.id) {
+              <button type="button" class="suggestion-button" (click)="addAbility(ability.id)">
+                <strong>{{ ability.name }}</strong>
+                <small>{{ ability.type }}</small>
+              </button>
+            }
+          </div>
+        }
+
+        @if (selectedAbilities().length) {
+          <div class="selected-abilities">
+            @for (ability of selectedAbilities(); track ability.id) {
+              <button type="button" class="ability-chip" (click)="removeAbility(ability.id)">
+                {{ ability.name }}
+                <span>Remove</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
 
       <div class="dialog-actions">
         <button type="button" class="ghost-button" (click)="requestCancel()">Cancel</button>

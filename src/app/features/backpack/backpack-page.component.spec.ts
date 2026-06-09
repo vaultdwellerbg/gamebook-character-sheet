@@ -36,7 +36,12 @@ describe('BackpackPageComponent', () => {
   });
 
   it('updates the rendered slots after adding and removing backpack items', () => {
-    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 });
+    store.addBackpackItem({
+      name: 'Smoke Bomb',
+      kind: 'consumable',
+      charges: 1,
+      grantedAbilityIds: []
+    });
     fixture.detectChanges();
 
     let slotTexts = Array.from(
@@ -61,10 +66,18 @@ describe('BackpackPageComponent', () => {
 
   it('adds and removes backpack items through the component actions', () => {
     component['openAddDialog']();
-    component['saveItem']({ name: 'Lockpick Case', kind: 'misc', charges: 3 });
+    component['saveItem']({
+      name: 'Lockpick Case',
+      kind: 'misc',
+      charges: 3,
+      grantedAbilityIds: []
+    });
     fixture.detectChanges();
 
     expect(store.hero().backpack.some((item) => item.name === 'Lockpick Case')).toBeTrue();
+    expect(store.hero().backpack.find((item) => item.name === 'Lockpick Case')?.charges).toBe(
+      undefined
+    );
 
     const itemId = store.hero().backpack.find((item) => item.name === 'Lockpick Case')?.id;
     if (!itemId) {
@@ -127,7 +140,7 @@ describe('BackpackPageComponent', () => {
       store.stashBackpackItem(item.id);
     }
 
-    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc' });
+    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', grantedAbilityIds: [] });
     fixture.detectChanges();
 
     const nativeElement = fixture.nativeElement as HTMLElement;
@@ -141,18 +154,43 @@ describe('BackpackPageComponent', () => {
   });
 
   it('disables adding items when the backpack is full', () => {
-    store.addBackpackItem({ name: 'Smoke Bomb', kind: 'consumable', charges: 1 });
-    store.addBackpackItem({ name: 'Lockpick Case', kind: 'misc', charges: 3 });
-    store.addBackpackItem({ name: 'Reserve Flask', kind: 'consumable', charges: 1 });
-    store.addBackpackItem({ name: 'Torch Kit', kind: 'misc', charges: 2 });
-    store.addBackpackItem({ name: 'Field Rations', kind: 'consumable', charges: 1 });
+    store.addBackpackItem({
+      name: 'Smoke Bomb',
+      kind: 'consumable',
+      charges: 1,
+      grantedAbilityIds: []
+    });
+    store.addBackpackItem({
+      name: 'Lockpick Case',
+      kind: 'misc',
+      charges: 3,
+      grantedAbilityIds: []
+    });
+    store.addBackpackItem({
+      name: 'Reserve Flask',
+      kind: 'consumable',
+      charges: 1,
+      grantedAbilityIds: []
+    });
+    store.addBackpackItem({
+      name: 'Torch Kit',
+      kind: 'misc',
+      charges: 2,
+      grantedAbilityIds: []
+    });
+    store.addBackpackItem({
+      name: 'Field Rations',
+      kind: 'consumable',
+      charges: 1,
+      grantedAbilityIds: []
+    });
     fixture.detectChanges();
 
     expect(store.backpackSlotsRemaining()).toBe(0);
 
     const beforeCount = store.hero().backpack.length;
     component['openAddDialog']();
-    component['saveItem']({ name: 'Map Fragment', kind: 'quest' });
+    component['saveItem']({ name: 'Map Fragment', kind: 'quest', grantedAbilityIds: [] });
 
     expect(store.hero().backpack.length).toBe(beforeCount);
   });
@@ -165,16 +203,43 @@ describe('BackpackPageComponent', () => {
       name: 'Flask of Healing',
       kind: 'consumable',
       charges: 0,
+      grantedAbilityIds: ['heal'],
       notes: 'Empty'
     });
 
     expect(store.hero().backpack[0].charges).toBe(0);
+    expect(store.hero().backpack[0].grantedAbilityIds).toEqual(['heal']);
     expect(store.hero().backpack[0].notes).toBe('Empty');
     expect(component['editingItem']()).toBeNull();
   });
 
+  it('renders attached backpack abilities by name', () => {
+    expect(
+      store.addBackpackItem({
+        name: 'Field Manual',
+        kind: 'misc',
+        charges: 1,
+        grantedAbilityIds: ['heal']
+      })
+    ).toBeTrue();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain('Field Manual');
+    expect(text).toContain('abilities: Heal');
+    expect(text).not.toContain('misc · 1 use');
+  });
+
   function addBackpackItem(name: string) {
-    expect(store.addBackpackItem({ name, kind: 'consumable', charges: 1 })).toBeTrue();
+    expect(
+      store.addBackpackItem({
+        name,
+        kind: 'consumable',
+        charges: 1,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
 
     const item = store.hero().backpack.find((candidate) => candidate.name === name);
 

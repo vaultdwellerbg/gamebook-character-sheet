@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { BackpackItemInput } from '../../core/models/hero.models';
+import { BackpackItem, BackpackItemInput } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { AppIconComponent } from '../../shared/ui/app-icon.component';
 import { BackpackItemDialogComponent } from './backpack-item-dialog.component';
@@ -24,9 +24,7 @@ export class BackpackPageComponent {
         itemId: item?.id,
         item,
         name: item?.name ?? 'Empty',
-        detail: item
-          ? `${item.kind}${item.charges !== undefined ? ` · ${item.charges} use` : ''}`
-          : 'Free slot'
+        detail: item ? this.describeBackpackItem(item) : 'Free slot'
       };
     })
   );
@@ -67,5 +65,22 @@ export class BackpackPageComponent {
   protected stashItem(itemId: string): void {
     const result = this.store.stashBackpackItem(itemId);
     this.stashMessage.set(result.ok ? 'Item stored in the safe house.' : result.message);
+  }
+
+  private describeBackpackItem(item: BackpackItem): string {
+    const uses =
+      item.kind === 'consumable' && item.charges !== undefined ? `${item.charges} use` : '';
+    const abilities = this.describeBackpackAbilities(item);
+
+    return [item.kind, uses, abilities].filter(Boolean).join(' · ');
+  }
+
+  private describeBackpackAbilities(item: BackpackItem): string {
+    const abilityNames = this.store
+      .abilities()
+      .filter((ability) => item.grantedAbilityIds.includes(ability.id))
+      .map((ability) => ability.name);
+
+    return abilityNames.length ? `abilities: ${abilityNames.join(', ')}` : '';
   }
 }

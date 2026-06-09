@@ -125,7 +125,7 @@ describe('EquipmentPageComponent', () => {
     store.stashEquipmentItem('main-hand');
 
     for (const name of ['Flask of Healing', 'Map Fragment', 'Smoke Bomb']) {
-      store.addBackpackItem({ name, kind: 'misc' });
+      store.addBackpackItem({ name, kind: 'misc', grantedAbilityIds: [] });
     }
 
     for (const item of [...store.hero().backpack]) {
