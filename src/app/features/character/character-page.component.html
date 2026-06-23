@@ -74,16 +74,24 @@
 
       <article class="health-card">
         <header>
-          <span>Health</span>
-          <strong
-            >{{ store.hero().attributes.health.current }}/{{
-              store.hero().attributes.health.max
-            }}</strong
-          >
+          <span>Maximum Health</span>
+          <strong>{{ store.hero().attributes.health.max }}</strong>
         </header>
         <div class="controls">
-          <button type="button" (click)="store.adjustHealth(-1)">-1</button>
-          <button type="button" (click)="store.adjustHealth(1)">+1</button>
+          <button
+            type="button"
+            aria-label="Decrease maximum health"
+            (click)="store.adjustMaximumHealth(-1)"
+          >
+            -1
+          </button>
+          <button
+            type="button"
+            aria-label="Increase maximum health"
+            (click)="store.adjustMaximumHealth(1)"
+          >
+            +1
+          </button>
         </div>
       </article>
 

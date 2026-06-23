@@ -44,13 +44,13 @@ test('boots with a blank hero shell and navigates through every current page', a
   await expectTextVisible('Named checkpoints');
 });
 
-test('character controls update hero vitals and history on the live sheet', async () => {
+test('character controls update maximum health and history on the live sheet', async () => {
   const page = await openApp('/character');
 
-  await page.getByRole('button', { name: '-1' }).click();
+  await page.getByRole('button', { name: 'Increase maximum health' }).click();
 
-  await expectBannerToContain('29/30');
+  await expectBannerToContain('30/31');
 
   await page.getByRole('link', { name: 'History' }).click();
-  await expectTextVisible('Health lost by 1.');
+  await expectTextVisible('Maximum health increased by 1.');
 });

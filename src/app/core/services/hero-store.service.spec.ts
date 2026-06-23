@@ -155,17 +155,44 @@ describe('HeroStoreService', () => {
     expect(service.hero().history.length).toBe(clearedHistoryCount);
   });
 
-  it('clamps health and direct gold values', () => {
-    service.adjustHealth(999);
-    expect(service.hero().attributes.health.current).toBe(30);
+  it('adjusts maximum health without restoring current health', () => {
+    const updatedAt = service.hero().updatedAt;
+    const historyCount = service.hero().history.length;
 
-    service.adjustHealth(-999);
-    expect(service.hero().attributes.health.current).toBe(0);
+    expect(service.adjustMaximumHealth(5)).toBeTrue();
 
-    service.setGold(10);
+    expect(service.hero().attributes.health).toEqual({ current: 30, max: 35 });
+    expect(service.hero().updatedAt).not.toBe(updatedAt);
+    expect(service.hero().history.length).toBe(historyCount + 1);
+    expect(service.hero().history[0]?.message).toBe('Maximum health increased by 5.');
 
-    expect(service.setGold(-999)).toBeTrue();
-    expect(service.hero().gold).toBe(0);
+    expect(service.adjustCombatHealth(-5)).toBeTrue();
+    expect(service.adjustMaximumHealth(5)).toBeTrue();
+
+    expect(service.hero().attributes.health).toEqual({ current: 25, max: 40 });
+  });
+
+  it('clamps current health when maximum health decreases and rejects invalid changes', () => {
+    const historyCount = service.hero().history.length;
+
+    expect(service.adjustMaximumHealth(-10)).toBeTrue();
+    expect(service.hero().attributes.health).toEqual({ current: 20, max: 20 });
+    expect(service.hero().history[0]?.message).toBe('Maximum health decreased by 10.');
+
+    expect(service.adjustMaximumHealth(-999)).toBeTrue();
+    expect(service.hero().attributes.health).toEqual({ current: 1, max: 1 });
+    expect(service.hero().history[0]?.message).toBe('Maximum health decreased by 19.');
+
+    const unchangedUpdatedAt = service.hero().updatedAt;
+    const unchangedHistoryCount = service.hero().history.length;
+
+    expect(service.adjustMaximumHealth(-1)).toBeFalse();
+    expect(service.adjustMaximumHealth(Number.NaN)).toBeFalse();
+    expect(service.adjustMaximumHealth(Number.POSITIVE_INFINITY)).toBeFalse();
+    expect(service.hero().attributes.health).toEqual({ current: 1, max: 1 });
+    expect(service.hero().updatedAt).toBe(unchangedUpdatedAt);
+    expect(service.hero().history.length).toBe(unchangedHistoryCount);
+    expect(service.hero().history.length).toBe(historyCount + 2);
   });
 
   it('sets gold directly and records history only when the value changes', () => {

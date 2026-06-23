@@ -157,6 +157,26 @@ describe('CharacterPageComponent', () => {
     expect(decrementButton?.disabled).toBeTrue();
   });
 
+  it('renders maximum health controls without current health controls', () => {
+    const maximumHealthCard = getMaximumHealthCard();
+
+    expect(maximumHealthCard.textContent).toContain('Maximum Health');
+    expect(maximumHealthCard.querySelector('strong')?.textContent?.trim()).toBe('30');
+    expect(maximumHealthCard.textContent).not.toContain('30/30');
+    expect(hasButton(maximumHealthCard, 'Decrease maximum health')).toBeTrue();
+    expect(hasButton(maximumHealthCard, 'Increase maximum health')).toBeTrue();
+  });
+
+  it('adjusts maximum health without changing current health', () => {
+    expect(store.adjustCombatHealth(-5)).toBeTrue();
+
+    getButton(getMaximumHealthCard(), 'Increase maximum health').click();
+    fixture.detectChanges();
+
+    expect(store.hero().attributes.health).toEqual({ current: 25, max: 31 });
+    expect(getMaximumHealthCard().querySelector('strong')?.textContent?.trim()).toBe('31');
+  });
+
   it('renders the current gold counter value', () => {
     const goldCard = getGoldCard();
 
@@ -388,6 +408,10 @@ describe('CharacterPageComponent', () => {
 
   function getGoldCard(): HTMLElement {
     return getAttributeCard('Gold');
+  }
+
+  function getMaximumHealthCard(): HTMLElement {
+    return getAttributeCard('Maximum Health');
   }
 
   function getNameInput(): HTMLInputElement {

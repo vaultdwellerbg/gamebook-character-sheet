@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import {
   COMBAT_ATTRIBUTE_KEYS,
   CombatAttributeBlock,
@@ -52,6 +52,17 @@ export class CombatTrackerService {
       (state.opponent?.health.current ?? 0) > 0
     );
   });
+
+  constructor() {
+    effect(() => {
+      if (
+        this.combatState().status === 'active' &&
+        this.heroStore.hero().attributes.health.current <= 0
+      ) {
+        this.combatState.update((state) => ({ ...state, status: 'opponent-victory' }));
+      }
+    });
+  }
 
   startCombat(input: CombatOpponentInput): boolean {
     const opponent = normalizeOpponentInput(input);
@@ -139,7 +150,7 @@ export class CombatTrackerService {
       return false;
     }
 
-    this.heroStore.adjustHealth(nextHealth - before);
+    this.heroStore.adjustCombatHealth(nextHealth - before);
     this.addLog(`Hero health adjusted from ${before} to ${nextHealth}.`);
     this.finishIfDefeated();
     return true;
@@ -272,7 +283,7 @@ export class CombatTrackerService {
       if (heroWins) {
         this.applyOpponentDamage(damageAfterArmour);
       } else {
-        this.heroStore.adjustHealth(-damageAfterArmour);
+        this.heroStore.adjustCombatHealth(-damageAfterArmour);
       }
     }
 
@@ -373,7 +384,7 @@ export class CombatTrackerService {
     const missingHealth = health.max - health.current;
 
     if (missingHealth > 0) {
-      this.heroStore.adjustHealth(missingHealth);
+      this.heroStore.adjustCombatHealth(missingHealth);
     }
   }
 

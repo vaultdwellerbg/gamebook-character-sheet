@@ -81,7 +81,7 @@ describe('CombatTrackerService', () => {
   });
 
   it('rejects starting combat when the hero is defeated', () => {
-    heroStore.adjustHealth(-30);
+    heroStore.adjustCombatHealth(-30);
 
     expect(
       combat.startCombat({
@@ -369,7 +369,7 @@ describe('CombatTrackerService', () => {
   });
 
   it('resolves a lethal opponent-winning round as a terminal combat result', () => {
-    heroStore.adjustHealth(-25);
+    heroStore.adjustCombatHealth(-25);
     combat.startCombat({
       name: 'Ogre',
       health: 10,
@@ -698,7 +698,7 @@ describe('CombatTrackerService', () => {
   });
 
   it('does not restore health when ending combat while idle', () => {
-    heroStore.adjustHealth(-8);
+    heroStore.adjustCombatHealth(-8);
     const historyBeforeEndingCombat = heroStore.hero().history.length;
 
     combat.endCombat();
@@ -805,6 +805,21 @@ describe('CombatTrackerService', () => {
     expect(heroStore.hero().attributes.health.current).toBe(0);
     expect(combat.state().status).toBe('opponent-victory');
     expect(combat.state().log[0]?.message).toBe('Hero health adjusted from 30 to 0.');
+  });
+
+  it('reconciles combat status when importing a defeated hero during combat', () => {
+    startBasicCombat();
+    const importedHero = JSON.parse(heroStore.exportHero()) as {
+      attributes: { health: { current: number } };
+    };
+    importedHero.attributes.health.current = 0;
+
+    expect(heroStore.importHero(JSON.stringify(importedHero)).ok).toBeTrue();
+    TestBed.tick();
+
+    expect(combat.state().status).toBe('opponent-victory');
+    expect(combat.setTemporaryModifier('hero', 'speed', 2)).toBeFalse();
+    expect(combat.updateCustomRules('The hero is defeated.')).toBeFalse();
   });
 
   it('sets opponent health directly and resolves hero victory at zero', () => {

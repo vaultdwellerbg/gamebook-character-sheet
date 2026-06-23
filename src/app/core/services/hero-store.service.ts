@@ -277,26 +277,66 @@ export class HeroStoreService {
     return true;
   }
 
-  adjustHealth(amount: number): void {
+  adjustMaximumHealth(amount: number): boolean {
+    if (!Number.isFinite(amount)) {
+      return false;
+    }
+
+    const currentMaximum = this.hero().attributes.health.max;
+    const nextMaximum = Math.max(1, currentMaximum + Math.trunc(amount));
+    const change = nextMaximum - currentMaximum;
+
+    if (change === 0) {
+      return false;
+    }
+
+    this.heroState.update((hero) => ({
+      ...hero,
+      attributes: {
+        ...hero.attributes,
+        health: {
+          current: Math.min(hero.attributes.health.current, nextMaximum),
+          max: nextMaximum
+        }
+      },
+      updatedAt: new Date().toISOString()
+    }));
+    this.addHistory(
+      'attribute',
+      `Maximum health ${change > 0 ? 'increased' : 'decreased'} by ${Math.abs(change)}.`
+    );
+    return true;
+  }
+
+  adjustCombatHealth(amount: number): boolean {
+    if (!Number.isFinite(amount)) {
+      return false;
+    }
+
+    const health = this.hero().attributes.health;
+    const nextCurrent = Math.max(0, Math.min(health.max, health.current + Math.trunc(amount)));
+    const change = nextCurrent - health.current;
+
+    if (change === 0) {
+      return false;
+    }
+
     this.heroState.update((hero) => ({
       ...hero,
       attributes: {
         ...hero.attributes,
         health: {
           ...hero.attributes.health,
-          current: Math.max(
-            0,
-            Math.min(hero.attributes.health.max, hero.attributes.health.current + amount)
-          )
+          current: nextCurrent
         }
       },
       updatedAt: new Date().toISOString()
     }));
-
     this.addHistory(
       'attribute',
-      `Health ${amount >= 0 ? 'recovered' : 'lost'} by ${Math.abs(amount)}.`
+      `Health ${change > 0 ? 'recovered' : 'lost'} by ${Math.abs(change)}.`
     );
+    return true;
   }
 
   saveEquippedItem(slot: string, input: EquipmentItemInput): boolean {

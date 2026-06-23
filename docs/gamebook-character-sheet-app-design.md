@@ -43,7 +43,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 4. Equip items into valid equipment boxes and prevent multiple items in the same slot.
 5. Manage backpack items with a visible five-slot limit.
 6. Stash extra equipment or backpack objects in the safe house and later re-equip them.
-7. Update health, armour, gold, and attributes quickly during combat or story events.
+7. Update maximum health, armour, gold, and attributes on the character sheet; update current health during combat.
 8. View all active special abilities from both career and equipped items in one place.
 9. Read ability details, usage limits, and related glossary references.
 10. Save progress automatically and resume later.
@@ -54,7 +54,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 
 - Hero name
 - Path and career at the top of the sheet
-- Core attributes: speed, brawn, magic, armour, health
+- Core attributes: speed, brawn, magic, armour, health, with maximum health adjusted on the character sheet and current health adjusted in combat
 - Blank hero shell with `health: 30`, the other attributes at `0`, no items, no gold, and no history
 - Quick increment and decrement controls for tracked values
 - Separate display for current and bonus-derived values where useful

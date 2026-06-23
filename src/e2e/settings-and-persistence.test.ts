@@ -79,17 +79,17 @@ test('export downloads the current hero JSON and confirms the action', async () 
 test('autosave survives a full remount when storage is preserved', async () => {
   const page = await openApp('/character');
 
-  await page.getByRole('button', { name: '-1' }).click();
+  await page.getByRole('button', { name: 'Increase maximum health' }).click();
   await page.getByRole('combobox', { name: 'Path' }).selectOption('mage');
-  await expectBannerToContain('29/30');
+  await expectBannerToContain('30/31');
   await expectBannerToContain('Mage');
 
   await reopenApp('/history');
 
-  await expectBannerToContain('29/30');
+  await expectBannerToContain('30/31');
   await expectBannerToContain('Mage');
   await expectTextVisible('Path set to mage.');
-  await expectTextVisible('Health lost by 1.');
+  await expectTextVisible('Maximum health increased by 1.');
 });
 
 test('manual saves can replace the current state and survive a remount', async () => {
@@ -100,9 +100,9 @@ test('manual saves can replace the current state and survive a remount', async (
   await expectTextVisible('Manual save "Before danger" created.');
 
   await page.getByRole('link', { name: 'Character' }).click();
-  await page.getByRole('button', { name: '-1' }).click();
+  await page.getByRole('button', { name: 'Increase maximum health' }).click();
   await page.getByRole('combobox', { name: 'Path' }).selectOption('mage');
-  await expectBannerToContain('29/30');
+  await expectBannerToContain('30/31');
   await expectBannerToContain('Mage');
 
   await page.getByRole('link', { name: 'Settings' }).click();
