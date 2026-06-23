@@ -909,6 +909,114 @@ describe('HeroStoreService', () => {
     );
   });
 
+  it('consumes consumable backpack charges and removes the item after its final use', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Healing Tonic',
+        kind: 'consumable',
+        charges: 2,
+        grantedAbilityIds: ['heal']
+      })
+    ).toBeTrue();
+    const item = findBackpackItem('Healing Tonic');
+
+    if (!item) {
+      fail('Expected Healing Tonic to be in the backpack.');
+      return;
+    }
+
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('heal');
+    expect(service.consumeBackpackItem(item.id)).toBeTrue();
+    expect(service.hero().backpack.find((candidate) => candidate.id === item.id)?.charges).toBe(1);
+    expect(service.activeAbilities().map((ability) => ability.id)).toContain('heal');
+    expect(service.hero().history[0]).toEqual(
+      jasmine.objectContaining({
+        type: 'backpack',
+        message: 'Healing Tonic used. 1 use remaining.'
+      })
+    );
+
+    expect(service.consumeBackpackItem(item.id)).toBeTrue();
+    expect(service.hero().backpack.some((candidate) => candidate.id === item.id)).toBeFalse();
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('heal');
+    expect(service.hero().history[0]).toEqual(
+      jasmine.objectContaining({
+        type: 'backpack',
+        message: 'Healing Tonic used and removed from the backpack.'
+      })
+    );
+  });
+
+  it('rejects invalid, empty, and non-consumable backpack item uses without changing history', () => {
+    expect(
+      service.addBackpackItem({
+        name: 'Empty Tonic',
+        kind: 'consumable',
+        charges: 0,
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    expect(
+      service.addBackpackItem({
+        name: 'Quest Map',
+        kind: 'quest',
+        grantedAbilityIds: []
+      })
+    ).toBeTrue();
+    const emptyTonic = findBackpackItem('Empty Tonic');
+    const questMap = findBackpackItem('Quest Map');
+
+    if (!emptyTonic || !questMap) {
+      fail('Expected test backpack items to be added.');
+      return;
+    }
+
+    const historyLength = service.hero().history.length;
+    const backpackBeforeUse = service.hero().backpack;
+
+    expect(service.consumeBackpackItem('missing-item')).toBeFalse();
+    expect(service.consumeBackpackItem(emptyTonic.id)).toBeFalse();
+    expect(service.consumeBackpackItem(questMap.id)).toBeFalse();
+    expect(service.hero().backpack).toEqual(backpackBeforeUse);
+    expect(service.hero().history.length).toBe(historyLength);
+  });
+
+  it('rejects malformed consumable charges from imported hero data without changing history', () => {
+    const importedHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    importedHero['backpack'] = [
+      {
+        id: 'negative-tonic',
+        name: 'Negative Tonic',
+        kind: 'consumable',
+        charges: -1,
+        grantedAbilityIds: []
+      },
+      {
+        id: 'fractional-tonic',
+        name: 'Fractional Tonic',
+        kind: 'consumable',
+        charges: 1.5,
+        grantedAbilityIds: []
+      },
+      {
+        id: 'string-tonic',
+        name: 'String Tonic',
+        kind: 'consumable',
+        charges: '1',
+        grantedAbilityIds: []
+      }
+    ];
+    expect(service.importHero(JSON.stringify(importedHero)).ok).toBeTrue();
+    const historyLength = service.hero().history.length;
+    const backpackBeforeUse = service.hero().backpack;
+
+    expect(service.consumeBackpackItem('negative-tonic')).toBeFalse();
+    expect(service.consumeBackpackItem('fractional-tonic')).toBeFalse();
+    expect(service.consumeBackpackItem('string-tonic')).toBeFalse();
+    expect(service.hero().backpack).toEqual(backpackBeforeUse);
+    expect(service.hero().history.length).toBe(historyLength);
+  });
+
   it('creates a named manual save from the current hero', () => {
     service.setGold(22);
 

@@ -33,6 +33,10 @@ test('boots with a blank hero shell and navigates through every current page', a
   await expectTextVisible('Browse Glossary');
   await expectTextVisible('Ability Glossary');
 
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await expectTextVisible('Assisted Combat Tracker');
+  await expectTextVisible('Start combat');
+
   await page.getByRole('link', { name: 'History' }).click();
   await expect.poll(async () => await page.locator('.history-card').count()).toBe(0);
 

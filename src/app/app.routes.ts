@@ -37,6 +37,12 @@ export const routes: Routes = [
     title: 'Abilities'
   },
   {
+    path: 'combat',
+    loadComponent: () =>
+      import('./features/combat/combat-page.component').then((m) => m.CombatPageComponent),
+    title: 'Combat'
+  },
+  {
     path: 'history',
     loadComponent: () =>
       import('./features/history/history-page.component').then((m) => m.HistoryPageComponent),

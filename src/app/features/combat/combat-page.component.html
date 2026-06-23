@@ -1,0 +1,494 @@
+<section class="combat-layout">
+  <article class="card card-wide">
+    <p class="section-label">Assisted Combat Tracker</p>
+
+    @if (combat.state().status === 'idle') {
+      <div class="setup-grid">
+        <label>
+          <span>Opponent name</span>
+          <input
+            type="text"
+            [value]="setupForm().name"
+            (input)="updateSetupField('name', $event)"
+          />
+        </label>
+
+        <label>
+          <span>Health</span>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            [value]="setupForm().health"
+            (input)="updateSetupField('health', $event)"
+          />
+        </label>
+
+        @for (attribute of attributeKeys; track attribute) {
+          <label>
+            <span>{{ attribute }}</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [value]="setupForm()[attribute]"
+              (input)="updateSetupField(attribute, $event)"
+            />
+          </label>
+        }
+      </div>
+
+      <label class="custom-rules-field">
+        <span>Custom combat rules</span>
+        <textarea
+          rows="4"
+          placeholder="Example: if the enemy rolls a 1 or 2, the hero loses 1 health."
+          [value]="setupForm().customRules"
+          (input)="updateSetupField('customRules', $event)"
+        ></textarea>
+      </label>
+
+      <button type="button" class="primary-action" (click)="startCombat()">Start combat</button>
+    } @else {
+      <div class="combat-heading">
+        <div>
+          <h2>
+            @if (combat.state().status === 'active') {
+              Round {{ combat.state().round }}
+            } @else if (combat.state().status === 'hero-victory') {
+              Hero victory
+            } @else {
+              Opponent victory
+            }
+          </h2>
+          <p>
+            Use the ability checklist as a reminder. Apply special rules manually with health
+            controls and temporary modifiers.
+          </p>
+        </div>
+        <button type="button" class="ghost-button" (click)="endCombat()">End combat</button>
+      </div>
+    }
+  </article>
+
+  @if (combat.state().opponent; as opponent) {
+    <article class="card card-wide">
+      <div class="combat-board">
+        <section>
+          <p class="section-label">Combatants</p>
+          <div class="combatants">
+            <article class="combatant-card">
+              <header>
+                <strong>{{ store.hero().name || 'Unnamed Hero' }}</strong>
+              </header>
+              <div class="health-control">
+                <span class="health-label">Health:</span>
+                <input
+                  type="number"
+                  aria-label="Hero current health"
+                  min="0"
+                  [max]="store.hero().attributes.health.max"
+                  step="1"
+                  [value]="store.hero().attributes.health.current"
+                  [disabled]="!isCombatActive()"
+                  (input)="setHeroHealth($event)"
+                />
+                <small>of {{ store.hero().attributes.health.max }}</small>
+              </div>
+
+              <div class="attribute-modifiers">
+                @for (attribute of attributeKeys; track attribute) {
+                  <article>
+                    <header>
+                      <span>{{ attribute }}</span>
+                      <strong>{{ effectiveValue('hero', attribute) }}</strong>
+                    </header>
+                    <div class="modifier-control">
+                      <input
+                        type="number"
+                        step="1"
+                        [attr.aria-label]="modifierLabel('hero', attribute)"
+                        [value]="modifierValue('hero', attribute)"
+                        [disabled]="!isCombatActive()"
+                        (input)="setTemporaryModifier('hero', attribute, $event)"
+                      />
+                    </div>
+                  </article>
+                }
+              </div>
+            </article>
+
+            <article class="combatant-card">
+              <header>
+                <strong>{{ opponent.name }}</strong>
+              </header>
+              <div class="health-control">
+                <span class="health-label">Health:</span>
+                <input
+                  type="number"
+                  aria-label="Opponent current health"
+                  min="0"
+                  [max]="opponent.health.max"
+                  step="1"
+                  [value]="opponent.health.current"
+                  [disabled]="!isCombatActive()"
+                  (input)="setOpponentHealth($event)"
+                />
+                <small>of {{ opponent.health.max }}</small>
+              </div>
+
+              <div class="attribute-modifiers">
+                @for (attribute of attributeKeys; track attribute) {
+                  <article>
+                    <header>
+                      <span>{{ attribute }}</span>
+                      <strong>{{ effectiveValue('opponent', attribute) }}</strong>
+                    </header>
+                    <div class="modifier-control">
+                      <input
+                        type="number"
+                        step="1"
+                        [attr.aria-label]="modifierLabel('opponent', attribute)"
+                        [value]="modifierValue('opponent', attribute)"
+                        [disabled]="!isCombatActive()"
+                        (input)="setTemporaryModifier('opponent', attribute, $event)"
+                      />
+                    </div>
+                  </article>
+                }
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <aside class="dice-sidebar" aria-labelledby="combat-dice-heading">
+          <p class="section-label" id="combat-dice-heading">Dice</p>
+          <div class="dice-panel">
+            <section class="dice-group">
+              <header>
+                <h3>Hero speed dice</h3>
+                <button
+                  type="button"
+                  class="ghost-button"
+                  [disabled]="!isCombatActive()"
+                  (click)="rollHeroSpeedDice()"
+                >
+                  Roll hero speed dice
+                </button>
+              </header>
+              <div class="dice-row">
+                <button
+                  type="button"
+                  class="die-square"
+                  [attr.aria-label]="dieButtonLabel('hero speed die 1', diceForm().heroSpeedDie1)"
+                  [disabled]="!isCombatActive()"
+                  (click)="rerollDiceField('heroSpeedDie1')"
+                >
+                  <span aria-hidden="true">{{ dieDisplayValue(diceForm().heroSpeedDie1) }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="die-square"
+                  [attr.aria-label]="dieButtonLabel('hero speed die 2', diceForm().heroSpeedDie2)"
+                  [disabled]="!isCombatActive()"
+                  (click)="rerollDiceField('heroSpeedDie2')"
+                >
+                  <span aria-hidden="true">{{ dieDisplayValue(diceForm().heroSpeedDie2) }}</span>
+                </button>
+              </div>
+              @if (heroAttackPreview(); as preview) {
+                <p>
+                  Hero attack speed {{ preview.firstDie }} + {{ preview.secondDie }} +
+                  {{ preview.speed }} = {{ preview.total }}
+                </p>
+              } @else {
+                <p>Enter both hero speed dice.</p>
+              }
+            </section>
+
+            <section class="dice-group">
+              <header>
+                <h3>Opponent speed dice</h3>
+                <button
+                  type="button"
+                  class="ghost-button"
+                  [disabled]="!isCombatActive()"
+                  (click)="rollOpponentSpeedDice()"
+                >
+                  Roll opponent speed dice
+                </button>
+              </header>
+              <div class="dice-row">
+                <button
+                  type="button"
+                  class="die-square"
+                  [attr.aria-label]="
+                    dieButtonLabel('opponent speed die 1', diceForm().opponentSpeedDie1)
+                  "
+                  [disabled]="!isCombatActive()"
+                  (click)="rerollDiceField('opponentSpeedDie1')"
+                >
+                  <span aria-hidden="true">{{
+                    dieDisplayValue(diceForm().opponentSpeedDie1)
+                  }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="die-square"
+                  [attr.aria-label]="
+                    dieButtonLabel('opponent speed die 2', diceForm().opponentSpeedDie2)
+                  "
+                  [disabled]="!isCombatActive()"
+                  (click)="rerollDiceField('opponentSpeedDie2')"
+                >
+                  <span aria-hidden="true">{{
+                    dieDisplayValue(diceForm().opponentSpeedDie2)
+                  }}</span>
+                </button>
+              </div>
+              @if (opponentAttackPreview(); as preview) {
+                <p>
+                  Opponent attack speed {{ preview.firstDie }} + {{ preview.secondDie }} +
+                  {{ preview.speed }} = {{ preview.total }}
+                </p>
+              } @else {
+                <p>Enter both opponent speed dice.</p>
+              }
+            </section>
+
+            <section class="dice-group">
+              <header>
+                <h3>Damage die</h3>
+                <button
+                  type="button"
+                  class="ghost-button"
+                  [disabled]="!isCombatActive()"
+                  (click)="rollDamageDie()"
+                >
+                  Roll damage die
+                </button>
+              </header>
+              <div class="dice-row dice-row-single">
+                <button
+                  type="button"
+                  class="die-square"
+                  [attr.aria-label]="dieButtonLabel('damage die', diceForm().damageDie)"
+                  [disabled]="!isCombatActive()"
+                  (click)="rerollDiceField('damageDie')"
+                >
+                  <span aria-hidden="true">{{ dieDisplayValue(diceForm().damageDie) }}</span>
+                </button>
+              </div>
+              @if (roundWinner() === 'stand-off') {
+                <p>Stand-off preview: no damage die needed.</p>
+              } @else if (damagePreview(); as preview) {
+                <p>
+                  {{ preview.attackerLabel }} damage {{ preview.damageDie }} +
+                  {{ preview.attackPower }} = {{ preview.damageScore }} · after armour
+                  {{ preview.damageAfterArmour }}
+                </p>
+              } @else {
+                <p>Enter speed dice and damage die to preview damage.</p>
+              }
+            </section>
+
+            <section class="dice-group utility-die">
+              <header>
+                <h3>Free d6</h3>
+                <button
+                  type="button"
+                  class="ghost-button"
+                  [disabled]="!isCombatActive()"
+                  (click)="rollFreeDie()"
+                >
+                  Roll free d6
+                </button>
+              </header>
+              <div class="dice-row dice-row-single">
+                <button
+                  type="button"
+                  class="die-square"
+                  [attr.aria-label]="dieButtonLabel('free d6', diceForm().freeDie)"
+                  [disabled]="!isCombatActive()"
+                  (click)="rerollDiceField('freeDie')"
+                >
+                  <span aria-hidden="true">{{ dieDisplayValue(diceForm().freeDie) }}</span>
+                </button>
+              </div>
+              <p>Use this for rerolls or extra dice. It is not applied automatically.</p>
+            </section>
+          </div>
+
+          <button
+            type="button"
+            class="primary-action"
+            [disabled]="!isCombatActive() || !canResolveManualRound()"
+            (click)="resolveManualRound()"
+          >
+            Resolve base round
+          </button>
+        </aside>
+      </div>
+
+      <label class="custom-rules-field">
+        <span>Custom rules and reminders</span>
+        <textarea
+          rows="4"
+          [value]="combat.state().customRules"
+          [disabled]="!isCombatActive()"
+          (input)="updateCustomRules($event)"
+        >
+        </textarea>
+      </label>
+
+      @if (combat.state().lastRound; as result) {
+        <article class="round-summary">
+          <strong>{{ result.summary }}</strong>
+          <p>
+            Hero speed {{ result.heroSpeedDice.join(' + ') }} = {{ result.heroAttackSpeed }} ·
+            Opponent speed {{ result.opponentSpeedDice.join(' + ') }} =
+            {{ result.opponentAttackSpeed }}
+          </p>
+          @if (result.damageDie) {
+            <p>
+              Damage die {{ result.damageDie }} · score {{ result.damageScore }} · after armour
+              {{ result.damageAfterArmour }}
+            </p>
+          }
+        </article>
+      }
+    </article>
+
+    <article class="card">
+      <p class="section-label">Ability Checklist</p>
+      <div class="action-stack">
+        <section>
+          <h3>Speed ability</h3>
+          @for (entry of speedAbilityEntries(); track entry.instanceId) {
+            <label class="ability-checklist-item">
+              <input
+                type="checkbox"
+                [checked]="isAbilityMarked(entry.instanceId)"
+                [disabled]="!isCombatActive()"
+                (change)="setAbilityMarked(entry.instanceId, $event)"
+              />
+              <span>
+                <strong>{{ entry.ability.name }}</strong>
+                <small>From: {{ describeAbilityOrigins(entry.origins) }}</small>
+              </span>
+            </label>
+          } @empty {
+            <p>No active speed abilities.</p>
+          }
+        </section>
+
+        <section>
+          <h3>Combat ability</h3>
+          @for (entry of combatAbilityEntries(); track entry.instanceId) {
+            <label class="ability-checklist-item">
+              <input
+                type="checkbox"
+                [checked]="isAbilityMarked(entry.instanceId)"
+                [disabled]="!isCombatActive()"
+                (change)="setAbilityMarked(entry.instanceId, $event)"
+              />
+              <span>
+                <strong>{{ entry.ability.name }}</strong>
+                <small>From: {{ describeAbilityOrigins(entry.origins) }}</small>
+              </span>
+            </label>
+          } @empty {
+            <p>No active combat abilities.</p>
+          }
+        </section>
+
+        <section>
+          <h3>Modifier ability</h3>
+          @for (entry of modifierAbilityEntries(); track entry.instanceId) {
+            <label class="ability-checklist-item">
+              <input
+                type="checkbox"
+                [checked]="isAbilityMarked(entry.instanceId)"
+                [disabled]="!isCombatActive()"
+                (change)="setAbilityMarked(entry.instanceId, $event)"
+              />
+              <span>
+                <strong>{{ entry.ability.name }}</strong>
+                <small>From: {{ describeAbilityOrigins(entry.origins) }}</small>
+              </span>
+            </label>
+          } @empty {
+            <p>No active modifier abilities.</p>
+          }
+        </section>
+
+        <section>
+          <h3>Backpack item</h3>
+          @for (item of backpackActionItems(); track item.id) {
+            <button
+              type="button"
+              [disabled]="!isCombatActive() || !!combat.state().usedBackpackItemId"
+              (click)="markBackpackItemUsed(item.id)"
+            >
+              Use {{ item.name }}
+            </button>
+            <small>{{ describeBackpackItem(item) }}</small>
+          } @empty {
+            <p>No consumable backpack items to use this round.</p>
+          }
+        </section>
+      </div>
+    </article>
+
+    <article class="card">
+      <p class="section-label">Ability Reminders</p>
+      <div class="ability-list">
+        @for (reminder of abilityReminderEntries(); track reminder.entry.ability.id) {
+          <article class="ability-card">
+            <header>
+              <strong>{{ reminder.entry.ability.name }}</strong>
+              <span>{{ abilityTypeLabel(reminder.entry.ability) }}</span>
+            </header>
+            <p class="ability-rule">
+              @for (segment of reminder.ruleSegments; track segment.id) {
+                @if (segment.kind === 'link') {
+                  <span
+                    class="ability-rule-link"
+                    tabindex="0"
+                    [attr.aria-describedby]="segment.tooltipId"
+                    >{{ segment.text
+                    }}<span [id]="segment.tooltipId" class="ability-rule-tooltip" role="tooltip">{{
+                      segment.tooltipText
+                    }}</span></span
+                  >
+                } @else {
+                  <span>{{ segment.text }}</span>
+                }
+              }
+            </p>
+            <small>From: {{ describeOrigins(reminder.entry) }}</small>
+            @if (reminder.entry.ability.usageLimit) {
+              <small>{{ reminder.entry.ability.usageLimit }}</small>
+            }
+          </article>
+        } @empty {
+          <p>No active combat abilities yet.</p>
+        }
+      </div>
+    </article>
+
+    <article class="card card-wide">
+      <p class="section-label">Combat Log</p>
+      <div class="log-list">
+        @for (entry of combat.state().log; track entry.id) {
+          <article>
+            <span>Round {{ entry.round }}</span>
+            <p>{{ entry.message }}</p>
+          </article>
+        } @empty {
+          <p>No rounds resolved yet.</p>
+        }
+      </div>
+    </article>
+  }
+</section>

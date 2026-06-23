@@ -430,6 +430,40 @@ export class HeroStoreService {
     return true;
   }
 
+  consumeBackpackItem(itemId: string): boolean {
+    const item = this.hero().backpack.find((candidate) => candidate.id === itemId);
+    const charges = item?.charges;
+
+    if (
+      !item ||
+      item.kind !== 'consumable' ||
+      typeof charges !== 'number' ||
+      !Number.isInteger(charges) ||
+      charges <= 0
+    ) {
+      return false;
+    }
+
+    const remainingCharges = charges - 1;
+
+    this.patchHero({
+      backpack:
+        remainingCharges === 0
+          ? this.hero().backpack.filter((candidate) => candidate.id !== itemId)
+          : this.hero().backpack.map((candidate) =>
+              candidate.id === itemId ? { ...candidate, charges: remainingCharges } : candidate
+            )
+    });
+
+    this.addHistory(
+      'backpack',
+      remainingCharges === 0
+        ? `${item.name} used and removed from the backpack.`
+        : `${item.name} used. ${remainingCharges} ${remainingCharges === 1 ? 'use' : 'uses'} remaining.`
+    );
+    return true;
+  }
+
   stashEquipmentItem(slot: string): StashActionResult {
     if (!isEquipmentSlotKey(slot)) {
       return { ok: false, message: 'That equipment slot no longer exists.' };

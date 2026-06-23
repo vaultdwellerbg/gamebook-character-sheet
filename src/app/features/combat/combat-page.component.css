@@ -1,0 +1,443 @@
+.combat-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.card {
+  min-width: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+
+.card-wide {
+  grid-column: span 2;
+}
+
+.section-label {
+  margin: 0 0 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.setup-grid,
+.combat-board,
+.combatants,
+.attribute-modifiers {
+  display: grid;
+  gap: 12px;
+}
+
+.setup-grid {
+  grid-template-columns: minmax(14rem, 1fr) repeat(5, minmax(4.5rem, 5.25rem));
+  align-items: end;
+}
+
+.setup-grid label:first-child {
+  grid-column: auto;
+}
+
+.setup-grid input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.combatants {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.combat-board {
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.54fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.combat-board > section,
+.dice-sidebar {
+  min-width: 0;
+}
+
+.combatant-card,
+.round-summary,
+.ability-card,
+.log-list article {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  padding: 16px;
+  background: rgba(255, 251, 242, 0.7);
+}
+
+.combatant-card > header,
+.attribute-modifiers header,
+.ability-card header,
+.combat-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.combatant-card > header {
+  justify-content: flex-end;
+}
+
+.combat-heading {
+  align-items: center;
+}
+
+.combat-heading h2 {
+  margin: 0 0 6px;
+}
+
+.combat-heading p,
+.combatant-card p,
+.round-summary p,
+.ability-card p,
+.action-stack p,
+.log-list p {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+}
+
+label span,
+.combatant-card header span,
+.attribute-modifiers span,
+.log-list span {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+}
+
+input,
+textarea,
+button {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  background: var(--surface-strong);
+  font: inherit;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.primary-action {
+  margin-top: 14px;
+  background: var(--accent);
+  color: var(--surface-strong);
+}
+
+.ghost-button {
+  background: transparent;
+}
+
+.custom-rules-field {
+  margin-top: 14px;
+}
+
+.health-control,
+.modifier-control {
+  display: grid;
+}
+
+.health-control {
+  grid-template-columns: max-content minmax(4.25rem, 4.75rem) max-content;
+  gap: 6px;
+  align-items: center;
+  justify-content: start;
+  margin: 8px 0 12px;
+}
+
+.health-label {
+  color: var(--ink-soft);
+}
+
+.health-control input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.health-control small {
+  color: var(--ink-soft);
+}
+
+.attribute-modifiers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.attribute-modifiers article {
+  display: grid;
+  grid-template-areas:
+    'heading'
+    'input';
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+  border-radius: 16px;
+  border: 1px solid rgba(76, 49, 28, 0.16);
+  padding: 14px;
+  background: rgba(255, 251, 242, 0.54);
+}
+
+.attribute-modifiers article > header {
+  grid-area: heading;
+  width: 100%;
+}
+
+.modifier-control {
+  grid-area: input;
+  justify-self: start;
+}
+
+.modifier-control input {
+  width: 4.4rem;
+  min-width: 4.4rem;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.round-summary {
+  margin-top: 14px;
+}
+
+.dice-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dice-group {
+  display: grid;
+  gap: 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(76, 49, 28, 0.16);
+  padding: 8px;
+  background: rgba(255, 251, 242, 0.54);
+}
+
+.dice-group header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+
+.dice-group h3,
+.dice-group p {
+  margin: 0;
+}
+
+.dice-group h3 {
+  font-size: 0.95rem;
+}
+
+.dice-group p {
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.dice-group .ghost-button {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  line-height: 1.15;
+}
+
+.dice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.dice-row-single {
+  max-width: 4rem;
+}
+
+.die-square {
+  display: grid;
+  width: 3rem;
+  aspect-ratio: 1;
+  place-items: center;
+  padding: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  background: linear-gradient(145deg, rgba(255, 251, 242, 0.96), rgba(238, 220, 187, 0.76));
+  box-shadow: inset 0 0 0 1px rgba(76, 49, 28, 0.08);
+}
+
+.dice-sidebar .primary-action {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.die-square:hover:not(:disabled),
+.die-square:focus-visible {
+  border-color: rgba(143, 59, 34, 0.48);
+  box-shadow:
+    inset 0 0 0 1px rgba(143, 59, 34, 0.18),
+    0 0 0 3px rgba(143, 59, 34, 0.12);
+}
+
+.action-stack,
+.ability-list,
+.log-list {
+  display: grid;
+  gap: 12px;
+}
+
+.action-stack section {
+  display: grid;
+  gap: 8px;
+}
+
+.action-stack h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.action-stack small,
+.ability-card small {
+  display: block;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.ability-checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  background: rgba(255, 251, 242, 0.54);
+  cursor: pointer;
+}
+
+.ability-checklist-item input {
+  width: 1rem;
+  min-width: 1rem;
+  height: 1rem;
+  margin: 3px 0 0;
+  padding: 0;
+}
+
+.ability-checklist-item > span {
+  display: grid;
+  gap: 2px;
+  color: var(--ink);
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: inherit;
+}
+
+.ability-checklist-item:has(input:checked) {
+  border-color: rgba(143, 59, 34, 0.48);
+  background: rgba(143, 59, 34, 0.08);
+}
+
+.ability-checklist-item:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.ability-card header {
+  margin-bottom: 8px;
+}
+
+.ability-card header span {
+  min-width: 72px;
+  border-radius: 999px;
+  padding: 4px 8px;
+  text-align: center;
+  background: rgba(143, 59, 34, 0.12);
+}
+
+.ability-rule-link {
+  position: relative;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: help;
+  font-weight: 700;
+  outline-offset: 3px;
+}
+
+.ability-rule-tooltip {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: min(24rem, 78vw);
+  visibility: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ability-rule-link:hover .ability-rule-tooltip,
+.ability-rule-link:focus .ability-rule-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (max-width: 1100px) {
+  .attribute-modifiers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .combat-layout,
+  .setup-grid,
+  .combat-board,
+  .combatants,
+  .attribute-modifiers,
+  .dice-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .card-wide,
+  .setup-grid label:first-child {
+    grid-column: span 1;
+  }
+
+  .combat-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

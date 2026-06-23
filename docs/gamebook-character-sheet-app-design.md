@@ -31,7 +31,8 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Abilities include type markers such as `mo`, `co`, `pa`, and `sp`
 - Some abilities have equipment requirements, usage limits, set bonuses, or glossary cross-references
 - Combat runs in rounds with attack speed, damage score, armour mitigation, and passive end-of-round effects
-- Only one `sp` ability, one `co` ability, and one backpack item may be used per combat round
+- Active `sp`, `co`, and `mo` abilities appear as a player-managed combat checklist; they are grouped by ability except `channel`, `charm`, `greater-heal`, `heal`, and `regrowth`, which remain source-specific
+- Consumable backpack items remain limited to one use per combat round; using a consumable spends one global use
 - Special socket-style item bonuses such as runes, glyphs, and dyes are applied immediately and cannot be stored in the backpack
 
 ## Core User Flows
@@ -104,26 +105,28 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Combat tracking workspace based on the book's round structure
 - Theming per book world
 
-## Deferred Combat Tracker
+## Assisted Combat Tracker
 
-Combat tracking is intentionally not part of the first scaffold, but the design should leave room for it later.
+Combat tracking starts as an assisted workspace rather than a fully automated rules engine. The app should automate the base round math from [combat.md](/run/media/system/Stuff/Projects/test/docs/combat.md), while leaving ability effects and custom encounter rules under player control.
 
 ### Planned capabilities
 
-- Start a combat with one or more opponents
+- Start a combat with one opponent
 - Track round number, hero health, opponent health, and passive effects
 - Roll and record hero and opponent attack speed
 - Resolve winner, loser, stand-off, and damage application by the book rules
 - Distinguish between `damage score` and `damage dice`
-- Track per-round use of `sp`, `co`, and backpack-item actions
+- Show one checklist item for each active `sp`, `co`, and `mo` ability, grouping origins together except for source-specific `channel`, `charm`, `greater-heal`, `heal`, and `regrowth`; leave passive abilities as reminders and consumable backpack actions as per-round uses
 - Show end-of-round passive effects such as bleed, venom, disease, fire aura, and barbs
 - Track temporary combat modifiers to speed, brawn, magic, and armour
+- Allow manual health adjustments and temporary attribute modifiers for ability effects and custom enemy rules
+- Restore the hero's current health to maximum when combat is ended
 
-### Why it is deferred
+### Automation boundary
 
-- It adds a second major interaction model beyond the character sheet
-- It needs more rules encoding than the core sheet and inventory flow
-- The character sheet app is still useful without it, while combat tracking can be layered on once the base data model is stable
+- The first combat tracker should not try to interpret every ability description as executable logic
+- Custom enemy rules should be entered as reminders and enforced manually with health controls and temporary modifiers
+- Full automation can be added later through typed rule templates once common encounter patterns are known
 
 ## UX Direction
 
@@ -167,12 +170,9 @@ src/
 - `/backpack` five-slot backpack and consumables
 - `/stash` safe-house storage for up to four extra objects
 - `/abilities` active special abilities and glossary browser
+- `/combat` single-opponent combat tracker and round resolution workspace
 - `/history` event log
 - `/settings` import, export, theme, and ruleset tools
-
-A future later-build route could be:
-
-- `/combat` combat tracker and round resolution workspace
 
 ## Domain Model
 
@@ -300,21 +300,16 @@ export interface HistoryEntry {
 }
 
 export interface CombatState {
+  status: 'idle' | 'active' | 'hero-victory' | 'opponent-victory';
   round: number;
-  heroAttackSpeed?: number;
-  opponentAttackSpeed?: number;
-  heroUsedSpeedAbility: boolean;
-  heroUsedCombatAbility: boolean;
-  heroUsedBackpackItem: boolean;
-  passiveEffects: CombatEffect[];
-}
-
-export interface CombatEffect {
-  id: string;
-  name: string;
-  source: 'hero' | 'opponent';
-  duration?: number;
-  notes?: string;
+  opponent: CombatOpponent | null; // A combat supports one opponent at a time.
+  heroModifiers: CombatAttributeBlock;
+  opponentModifiers: CombatAttributeBlock;
+  markedAbilityInstanceIds: string[]; // Player-managed non-passive ability checklist.
+  usedBackpackItemId: string | null;
+  customRules: string;
+  lastRound: CombatRoundResult | null;
+  log: CombatLogEntry[];
 }
 ```
 
@@ -453,9 +448,9 @@ Because of that, the app should treat ability entries as structured data rather 
 
 ### Phase 4
 
-- Add the combat tracker using the rules in `docs/combat.md`
-- Support round-by-round attack speed and damage resolution
-- Track temporary effects, per-round ability limits, and passive damage application
+- Add the assisted combat tracker using the rules in `docs/combat.md`
+- Support round-by-round attack speed and base damage resolution
+- Track temporary effects, a manual ability checklist with source-specific rows for `channel`, `charm`, `greater-heal`, `heal`, and `regrowth`, passive reminders, and custom-rule adjustments
 
 ## Recommended First Build
 

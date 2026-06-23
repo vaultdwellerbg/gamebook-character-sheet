@@ -1,0 +1,261 @@
+import { expect, test } from 'vitest';
+import { type Locator, type Page } from 'playwright';
+import { expectBannerToContain, expectTextVisible, openApp } from './playwright-harness';
+
+function dieButton(page: Page, name: string): Locator {
+  return page.getByRole('button', { name: new RegExp(`^(Roll|Reroll) ${name} square`) });
+}
+
+async function dieValue(page: Page, name: string): Promise<string> {
+  return ((await dieButton(page, name).textContent()) ?? '').trim();
+}
+
+async function validDieValue(page: Page, name: string): Promise<string> {
+  await expect
+    .poll(async () => {
+      const value = Number(await dieValue(page, name));
+      return Number.isInteger(value) && value >= 1 && value <= 6;
+    })
+    .toBe(true);
+
+  return dieValue(page, name);
+}
+
+async function rerollUntilChanged(page: Page, name: string): Promise<string> {
+  const initialValue = await validDieValue(page, name);
+
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    await dieButton(page, name).click();
+
+    try {
+      await expect
+        .poll(async () => await dieValue(page, name), {
+          timeout: 500
+        })
+        .not.toBe(initialValue);
+    } catch {
+      continue;
+    }
+
+    const nextValue = await dieValue(page, name);
+
+    if (nextValue !== initialValue) {
+      return nextValue;
+    }
+  }
+
+  throw new Error(`Expected ${name} to change after repeated rerolls.`);
+}
+
+test('assisted combat tracker starts combat and supports manual rule adjustments', async () => {
+  const page = await openApp('/combat');
+
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Cave Imp');
+  await page.getByRole('spinbutton', { name: 'Health' }).fill('8');
+  await page.getByRole('spinbutton', { name: 'speed' }).fill('1');
+  await page.getByRole('spinbutton', { name: 'brawn' }).fill('2');
+  await page
+    .getByRole('textbox', { name: 'Custom combat rules' })
+    .fill('If the imp rolls a 1 or 2, the hero loses 1 health.');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  await expectTextVisible('Round 1');
+  await expectTextVisible('Cave Imp');
+  await expect
+    .poll(
+      async () =>
+        await page.getByRole('textbox', { name: 'Custom rules and reminders' }).inputValue()
+    )
+    .toBe('If the imp rolls a 1 or 2, the hero loses 1 health.');
+
+  const heroSpeedModifierInput = page.getByRole('spinbutton', {
+    name: 'Hero temporary speed modifier'
+  });
+
+  await heroSpeedModifierInput.fill('2');
+  await expect.poll(async () => await heroSpeedModifierInput.inputValue()).toBe('2');
+
+  await page.getByRole('spinbutton', { name: 'Hero current health' }).fill('29');
+  await expectBannerToContain('29/30');
+
+  await page.getByRole('button', { name: 'Roll hero speed dice' }).click();
+  await page.getByRole('button', { name: 'Roll opponent speed dice' }).click();
+  await page.getByRole('button', { name: 'Roll damage die', exact: true }).click();
+  const heroFirstDie = await validDieValue(page, 'hero speed die 1');
+  const opponentFirstDie = await validDieValue(page, 'opponent speed die 1');
+  const opponentSecondDie = await validDieValue(page, 'opponent speed die 2');
+  const heroSecondDie = await rerollUntilChanged(page, 'hero speed die 2');
+  const damageDie = await validDieValue(page, 'damage die');
+
+  const logCountBeforeFreeDie = await page.locator('.log-list article').count();
+
+  await page.getByRole('button', { name: 'Roll free d6', exact: true }).click();
+
+  await expect
+    .poll(async () => {
+      const freeDie = Number(await dieValue(page, 'free d6'));
+      return Number.isInteger(freeDie) && freeDie >= 1 && freeDie <= 6;
+    })
+    .toBe(true);
+  await expect
+    .poll(async () => await page.locator('.log-list article').count())
+    .toBe(logCountBeforeFreeDie);
+  await expectBannerToContain('29/30');
+  await expect
+    .poll(async () => await dieValue(page, 'opponent speed die 1'))
+    .toBe(opponentFirstDie);
+  await expect
+    .poll(async () => await dieValue(page, 'opponent speed die 2'))
+    .toBe(opponentSecondDie);
+
+  await page.getByRole('button', { name: 'Resolve base round' }).click();
+
+  await expectTextVisible(`Hero speed ${heroFirstDie} + ${heroSecondDie}`);
+  await expectTextVisible(`Opponent speed ${opponentFirstDie} + ${opponentSecondDie}`);
+  const heroSpeedTotal = Number(heroFirstDie) + Number(heroSecondDie) + 2;
+  const opponentSpeedTotal = Number(opponentFirstDie) + Number(opponentSecondDie) + 1;
+
+  if (heroSpeedTotal !== opponentSpeedTotal) {
+    await expectTextVisible(`Damage die ${damageDie}`);
+  }
+
+  await expect.poll(async () => await page.locator('.log-list article').count()).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'End combat' }).click();
+
+  await expectBannerToContain('30/30');
+  await expectTextVisible('Start combat');
+});
+
+test('combat use consumes a backpack consumable globally', async () => {
+  const page = await openApp('/backpack');
+
+  await addConsumableBackpackItem(page, 'Battle Tonic', '2');
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Cave Imp');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  await page.getByRole('button', { name: 'Use Battle Tonic' }).click();
+  await expectTextVisible('consumable · 1 use');
+
+  await page.getByRole('link', { name: 'Backpack' }).click();
+  await expectTextVisible('Battle Tonic');
+  await expectTextVisible('consumable · 1 use');
+});
+
+test('terminal combat results lock mutations until combat ends', async () => {
+  const page = await openApp('/combat');
+
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Cave Imp');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+  await page.getByRole('spinbutton', { name: 'Opponent current health' }).fill('0');
+
+  await expectTextVisible('Hero victory');
+  await expect
+    .poll(
+      async () => await page.getByRole('spinbutton', { name: 'Hero current health' }).isDisabled()
+    )
+    .toBe(true);
+  await expect
+    .poll(async () =>
+      page.getByRole('spinbutton', { name: 'Hero temporary speed modifier' }).isDisabled()
+    )
+    .toBe(true);
+  await expect
+    .poll(async () => await page.getByRole('button', { name: 'Roll hero speed dice' }).isDisabled())
+    .toBe(true);
+  await expect.poll(async () => dieButton(page, 'damage die').isDisabled()).toBe(true);
+  await expect
+    .poll(async () => await page.getByRole('button', { name: 'Resolve base round' }).isDisabled())
+    .toBe(true);
+  await expect
+    .poll(async () =>
+      page.getByRole('textbox', { name: 'Custom rules and reminders' }).isDisabled()
+    )
+    .toBe(true);
+  await expect
+    .poll(async () => await page.getByRole('button', { name: 'End combat' }).isDisabled())
+    .toBe(false);
+
+  await page.getByRole('button', { name: 'End combat' }).click();
+
+  await expectTextVisible('Start combat');
+});
+
+test('ability checklist keeps duplicate item sources separate across rounds and navigation', async () => {
+  const page = await openApp('/equipment');
+
+  await addEquipmentItemWithAbility(page, 'main hand', 'Charm Ring', 'charm', 'Charm mo');
+  await addEquipmentItemWithAbility(page, 'left hand', 'Charm Wand', 'charm', 'Charm mo');
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Cave Imp');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  const ringCharm = page.getByRole('checkbox', { name: /Charm\s+From:\s+Charm Ring/ });
+  const wandCharm = page.getByRole('checkbox', { name: /Charm\s+From:\s+Charm Wand/ });
+
+  await expect.poll(async () => await ringCharm.count()).toBe(1);
+  await expect.poll(async () => await wandCharm.count()).toBe(1);
+  await ringCharm.check();
+  await expect.poll(async () => await ringCharm.isChecked()).toBe(true);
+  await expect.poll(async () => await wandCharm.isChecked()).toBe(false);
+
+  await page.getByRole('button', { name: 'Roll hero speed dice' }).click();
+  await page.getByRole('button', { name: 'Roll opponent speed dice' }).click();
+  await page.getByRole('button', { name: 'Roll damage die', exact: true }).click();
+  await page.getByRole('button', { name: 'Resolve base round' }).click();
+  await expect.poll(async () => await ringCharm.isChecked()).toBe(true);
+
+  await page.getByRole('link', { name: 'Character' }).click();
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await expect.poll(async () => await ringCharm.isChecked()).toBe(true);
+  await expect.poll(async () => await wandCharm.isChecked()).toBe(false);
+});
+
+test('ability checklist groups ordinary ability origins into one item', async () => {
+  const page = await openApp('/equipment');
+
+  await addEquipmentItemWithAbility(page, 'main hand', 'Dodge Ring', 'dodge', 'Dodge co');
+  await addEquipmentItemWithAbility(page, 'left hand', 'Dodge Wand', 'dodge', 'Dodge co');
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Cave Imp');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  const dodge = page.getByRole('checkbox', {
+    name: /Dodge\s+From:\s+Dodge Ring,\s+Dodge Wand/
+  });
+
+  await expect.poll(async () => await dodge.count()).toBe(1);
+  await expect
+    .poll(async () => await page.getByRole('checkbox', { name: /Dodge/ }).count())
+    .toBe(1);
+  await dodge.check();
+  await expect.poll(async () => await dodge.isChecked()).toBe(true);
+});
+
+async function addEquipmentItemWithAbility(
+  page: Page,
+  slotLabel: string,
+  itemName: string,
+  abilitySearch: string,
+  abilityOptionName: string
+): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: slotLabel });
+
+  await page.getByRole('button', { name: `Add item to ${slotLabel}` }).click();
+  await dialog.waitFor();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(itemName);
+  await dialog.getByRole('searchbox', { name: 'Abilities' }).fill(abilitySearch);
+  await dialog.getByRole('button', { name: abilityOptionName, exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save Item' }).click();
+}
+
+async function addConsumableBackpackItem(page: Page, name: string, uses: string): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: 'Backpack Entry' });
+
+  await page.getByRole('button', { name: 'Add to backpack' }).click();
+  await dialog.waitFor();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  await dialog.getByRole('spinbutton', { name: 'Uses' }).fill(uses);
+  await dialog.getByRole('button', { name: 'Save Item' }).click();
+}
