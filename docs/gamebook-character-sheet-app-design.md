@@ -102,14 +102,13 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 
 - Search and filter across the full ability glossary
 - Character templates per path
-- Combat tracking workspace based on the book's round structure
 - Theming per book world
 
 ## Assisted Combat Tracker
 
-Combat tracking starts as an assisted workspace rather than a fully automated rules engine. The app should automate the base round math from [combat.md](/run/media/system/Stuff/Projects/test/docs/combat.md), while leaving ability effects and custom encounter rules under player control.
+Combat tracking is an assisted workspace rather than a fully automated rules engine. The app automates the base round math from [combat.md](/run/media/system/Stuff/Projects/test/docs/combat.md), while leaving ability effects and custom encounter rules under player control.
 
-### Planned capabilities
+### Current capabilities
 
 - Start a combat with one opponent
 - Track round number, hero health, opponent health, and passive effects
@@ -124,7 +123,7 @@ Combat tracking starts as an assisted workspace rather than a fully automated ru
 
 ### Automation boundary
 
-- The first combat tracker should not try to interpret every ability description as executable logic
+- The current combat tracker does not try to interpret every ability description as executable logic
 - Custom enemy rules should be entered as reminders and enforced manually with health controls and temporary modifiers
 - Full automation can be added later through typed rule templates once common encounter patterns are known
 
@@ -362,7 +361,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Persist through a `StorageService` that syncs after each meaningful change
 - Store rules metadata separately so slots, sets, predefined abilities, and future socket bonuses are data-driven
 - Keep predefined abilities generated from the glossary; do not seed starter hero equipment, backpack items, gold, or history
-- Keep combat state isolated so it can be added later without reshaping the base hero model
+- Keep combat state isolated from persisted hero state so future combat enhancements do not reshape the base hero model
 
 ### Component strategy
 
@@ -448,9 +447,9 @@ Because of that, the app should treat ability entries as structured data rather 
 
 ### Phase 4
 
-- Add the assisted combat tracker using the rules in `docs/combat.md`
-- Support round-by-round attack speed and base damage resolution
-- Track temporary effects, a manual ability checklist with source-specific rows for `channel`, `charm`, `greater-heal`, `heal`, and `regrowth`, passive reminders, and custom-rule adjustments
+- Implemented the assisted combat tracker using the rules in `docs/combat.md`
+- Supports round-by-round attack speed and base damage resolution
+- Tracks temporary effects, a manual ability checklist with source-specific rows for `channel`, `charm`, `greater-heal`, `heal`, and `regrowth`, passive reminders, and custom-rule adjustments
 
 ## Recommended First Build
 
