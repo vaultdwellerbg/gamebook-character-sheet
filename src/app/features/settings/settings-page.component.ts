@@ -2,17 +2,20 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ManualHeroSave } from '../../core/models/hero.models';
 import { HeroStoreService } from '../../core/services/hero-store.service';
 import { getControlValue } from '../../core/utils/dom-event-value';
+import { JsonImportConfirmationDialogComponent } from './json-import-confirmation-dialog.component';
+import { PendingJsonImport } from './settings-page.models';
 
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
+  imports: [JsonImportConfirmationDialogComponent],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.css'
 })
 export class SettingsPageComponent {
   protected readonly store = inject(HeroStoreService);
   protected readonly importText = signal('');
+  protected readonly pendingFileImport = signal<PendingJsonImport | null>(null);
   protected readonly manualSaveName = signal('');
   protected readonly message = signal('');
   protected readonly manualSaveNameMatchesExisting = computed(() => {
@@ -60,7 +63,55 @@ export class SettingsPageComponent {
   }
 
   protected importFromText(): void {
-    const result = this.store.importHero(this.importText());
+    this.importJson(this.importText());
+  }
+
+  protected openFilePicker(fileInput: HTMLInputElement): void {
+    fileInput.click();
+  }
+
+  protected async prepareFileImport(event: Event): Promise<void> {
+    const fileInput = event.target;
+
+    if (!(fileInput instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const file = fileInput.files?.item(0);
+    fileInput.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    try {
+      this.pendingFileImport.set({
+        fileName: file.name || 'selected JSON file',
+        content: await file.text()
+      });
+    } catch {
+      this.pendingFileImport.set(null);
+      this.message.set('The selected JSON file could not be read.');
+    }
+  }
+
+  protected confirmFileImport(): void {
+    const pendingImport = this.pendingFileImport();
+
+    if (!pendingImport) {
+      return;
+    }
+
+    this.pendingFileImport.set(null);
+    this.importJson(pendingImport.content);
+  }
+
+  protected cancelFileImport(): void {
+    this.pendingFileImport.set(null);
+  }
+
+  private importJson(json: string): void {
+    const result = this.store.importHero(json);
     this.message.set(result.ok ? 'Hero JSON imported successfully.' : result.message);
   }
 

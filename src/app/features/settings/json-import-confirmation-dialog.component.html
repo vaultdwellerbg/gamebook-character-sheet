@@ -1,0 +1,36 @@
+<div class="dialog-shell">
+  <button
+    type="button"
+    class="dialog-backdrop"
+    aria-label="Cancel JSON import"
+    (click)="dialogCancel.emit()"
+  ></button>
+  <section
+    #dialogCard
+    class="dialog-card"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [attr.aria-labelledby]="headingId"
+    (click)="$event.stopPropagation()"
+    (keydown)="handleDialogKeydown($event)"
+  >
+    <header class="dialog-header">
+      <h2 [id]="headingId">Import JSON file</h2>
+    </header>
+
+    <p>
+      Import <strong>{{ fileName() }}</strong> and replace the current hero state? This cannot be
+      undone.
+    </p>
+
+    <div class="dialog-actions">
+      <button #cancelButton type="button" class="ghost-button" (click)="dialogCancel.emit()">
+        Cancel
+      </button>
+      <button type="button" (click)="importConfirmed.emit()">
+        Import and replace current state
+      </button>
+    </div>
+  </section>
+</div>

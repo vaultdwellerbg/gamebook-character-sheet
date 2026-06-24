@@ -51,6 +51,95 @@ describe('SettingsPageComponent', () => {
     expect(component['message']()).toBe('');
   });
 
+  it('opens the native file picker from the upload button', () => {
+    const fileInput = getJsonFileInput();
+    const fileInputClickSpy = spyOn(fileInput, 'click');
+
+    getButtonByText('Upload JSON file').click();
+
+    expect(fileInputClickSpy).toHaveBeenCalled();
+  });
+
+  it('opens confirmation for a selected JSON file without importing until confirmed', async () => {
+    expect(store.updateHeroName('Imported hero')).toBeTrue();
+    const importJson = store.exportHero();
+    expect(store.updateHeroName('Current hero')).toBeTrue();
+    component['importText'].set('{"name":"pasted hero"}');
+
+    await selectFile(new File([importJson], 'hero-sheet.json', { type: 'application/json' }));
+
+    expect(store.hero().name).toBe('Current hero');
+    expect(component['importText']()).toBe('{"name":"pasted hero"}');
+    expect(getConfirmationDialog().textContent).toContain('hero-sheet.json');
+
+    getButtonByText('Import and replace current state').click();
+    fixture.detectChanges();
+
+    expect(store.hero().name).toBe('Imported hero');
+    expect(component['message']()).toBe('Hero JSON imported successfully.');
+    expect(queryConfirmationDialog()).toBeNull();
+  });
+
+  it('cancels a selected JSON file without changing the hero state', async () => {
+    expect(store.updateHeroName('Imported hero')).toBeTrue();
+    const importJson = store.exportHero();
+    expect(store.updateHeroName('Current hero')).toBeTrue();
+
+    await selectFile(new File([importJson], 'hero-sheet.json', { type: 'application/json' }));
+    getButtonByText('Cancel').click();
+    fixture.detectChanges();
+
+    expect(store.hero().name).toBe('Current hero');
+    expect(queryConfirmationDialog()).toBeNull();
+  });
+
+  it('uses the existing validation when confirmed file JSON is malformed', async () => {
+    expect(store.updateHeroName('Current hero')).toBeTrue();
+
+    await selectFile(new File(['{oops'], 'broken.json', { type: 'application/json' }));
+    getButtonByText('Import and replace current state').click();
+    fixture.detectChanges();
+
+    expect(store.hero().name).toBe('Current hero');
+    expect(component['message']()).toContain('could not be parsed');
+    expect(queryConfirmationDialog()).toBeNull();
+  });
+
+  it('uses the existing validation when confirmed file JSON has an invalid hero structure', async () => {
+    expect(store.updateHeroName('Current hero')).toBeTrue();
+
+    await selectFile(
+      new File([JSON.stringify({ unexpected: 'value' })], 'invalid-hero.json', {
+        type: 'application/json'
+      })
+    );
+    getButtonByText('Import and replace current state').click();
+    fixture.detectChanges();
+
+    expect(store.hero().name).toBe('Current hero');
+    expect(component['message']()).toContain('does not match the hero sheet structure');
+    expect(queryConfirmationDialog()).toBeNull();
+  });
+
+  it('shows a file-read error without opening confirmation', async () => {
+    const readFailureSpy = spyOn(Blob.prototype, 'text').and.rejectWith(
+      new Error('Unreadable file')
+    );
+
+    await selectFile(new File(['{}'], 'broken.json', { type: 'application/json' }));
+
+    expect(readFailureSpy).toHaveBeenCalled();
+    expect(component['message']()).toBe('The selected JSON file could not be read.');
+    expect(queryConfirmationDialog()).toBeNull();
+  });
+
+  it('ignores an empty file selection', async () => {
+    await selectFile(null);
+
+    expect(component['message']()).toBe('');
+    expect(queryConfirmationDialog()).toBeNull();
+  });
+
   it('exports hero JSON in browser mode', () => {
     const createObjectURLSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:test-url');
     const revokeObjectURLSpy = spyOn(URL, 'revokeObjectURL');
@@ -189,6 +278,38 @@ describe('SettingsPageComponent', () => {
     return input;
   }
 
+  async function selectFile(file: File | null): Promise<void> {
+    const fileInput = getJsonFileInput();
+
+    const dataTransfer = new DataTransfer();
+
+    if (file) {
+      dataTransfer.items.add(file);
+    }
+
+    Object.defineProperty(fileInput, 'files', {
+      configurable: true,
+      value: dataTransfer.files
+    });
+    const changeEvent = new Event('change');
+    Object.defineProperty(changeEvent, 'target', { value: fileInput });
+
+    await component['prepareFileImport'](changeEvent);
+    fixture.detectChanges();
+  }
+
+  function getJsonFileInput(): HTMLInputElement {
+    const fileInput = fixture.nativeElement.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement | null;
+
+    if (!fileInput) {
+      throw new Error('Expected the JSON file input to render.');
+    }
+
+    return fileInput;
+  }
+
   function getButtonByText(text: string): HTMLButtonElement {
     const buttons = Array.from(
       fixture.nativeElement.querySelectorAll('button')
@@ -200,6 +321,20 @@ describe('SettingsPageComponent', () => {
     }
 
     return button;
+  }
+
+  function queryConfirmationDialog(): HTMLElement | null {
+    return fixture.nativeElement.querySelector('.dialog-card');
+  }
+
+  function getConfirmationDialog(): HTMLElement {
+    const dialog = queryConfirmationDialog();
+
+    if (!(dialog instanceof HTMLElement)) {
+      throw new Error('Expected the JSON import confirmation dialog to render.');
+    }
+
+    return dialog;
   }
 
   function getStatusMessage(): HTMLElement {

@@ -58,6 +58,10 @@ input {
   background: rgba(255, 251, 242, 0.9);
 }
 
+input[type='file'] {
+  display: none;
+}
+
 .button-row {
   display: flex;
   flex-wrap: wrap;

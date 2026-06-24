@@ -65,7 +65,7 @@
 
   <article class="card">
     <p class="section-label">Import</p>
-    <p>Paste a previously exported hero JSON payload, then import it into the current save slot.</p>
+    <p>Paste or upload a previously exported hero JSON payload to replace the current save slot.</p>
     <textarea
       [value]="importText()"
       rows="9"
@@ -75,6 +75,14 @@
     <div class="button-row">
       <button type="button" (click)="importFromText()">Import JSON</button>
       <button type="button" class="secondary" (click)="clearImport()">Clear</button>
+      <input
+        #jsonFileInput
+        hidden
+        type="file"
+        accept=".json,application/json"
+        (change)="prepareFileImport($event)"
+      />
+      <button type="button" (click)="openFilePicker(jsonFileInput)">Upload JSON file</button>
     </div>
   </article>
 
@@ -84,3 +92,11 @@
     <button type="button" class="secondary" (click)="store.resetHero()">Reset hero</button>
   </article>
 </section>
+
+@if (pendingFileImport(); as pendingImport) {
+  <app-json-import-confirmation-dialog
+    [fileName]="pendingImport.fileName"
+    (dialogCancel)="cancelFileImport()"
+    (importConfirmed)="confirmFileImport()"
+  />
+}

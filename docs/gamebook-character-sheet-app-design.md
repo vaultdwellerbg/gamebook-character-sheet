@@ -94,7 +94,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 
 - Autosave to localStorage
 - Up to five named manual save snapshots
-- Manual export and import as JSON
+- Manual JSON export plus import by pasted JSON or confirmed JSON-file upload
 - Stash contents are part of the hero state and are included in autosave, manual saves, import, and export
 - Code words and hero notes are part of the hero state and are included in autosave, manual saves, import, and export
 
