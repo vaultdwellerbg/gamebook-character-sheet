@@ -1,19 +1,37 @@
 :root {
-  --page-bg: #f1e4c8;
-  --page-bg-alt: #e8d7b1;
-  --surface: rgba(255, 248, 233, 0.82);
-  --surface-strong: #fff7e8;
-  --surface-dark: #33251a;
-  --ink: #22180f;
-  --ink-soft: #634d38;
-  --accent: #8f3b22;
-  --accent-strong: #62210e;
-  --accent-soft: #d7a168;
-  --line: rgba(76, 49, 28, 0.18);
-  --shadow: 0 18px 50px rgba(62, 38, 18, 0.12);
-  --radius-xl: 28px;
-  --radius-lg: 20px;
-  --radius-md: 14px;
+  --leather-deep: #160c08;
+  --leather: #2c1710;
+  --leather-soft: #4a2a1b;
+  --parchment: #ead9ac;
+  --parchment-light: #f7edcf;
+  --parchment-shadow: #c8a66a;
+  --ink: #24150d;
+  --ink-soft: #684529;
+  --ink-faint: #8b6948;
+  --accent: #7e341d;
+  --accent-strong: #4d1a0e;
+  --accent-soft: #b88338;
+  --button-radius: 2px;
+  --button-border: rgba(58, 28, 11, 0.88);
+  --button-primary-foreground: #fff2ce;
+  --button-primary-background: linear-gradient(180deg, #984524, #551a0d);
+  --button-secondary-foreground: #f9e6b8;
+  --button-secondary-background: linear-gradient(180deg, #5d4734, #342117);
+  --button-danger-foreground: #fff2ce;
+  --button-danger-background: linear-gradient(180deg, #873520, #481508);
+  --button-light-foreground: var(--ink);
+  --button-light-background: rgba(255, 251, 242, 0.86);
+  --line: rgba(69, 38, 18, 0.56);
+  --line-soft: rgba(69, 38, 18, 0.24);
+  --surface: linear-gradient(135deg, rgba(251, 242, 213, 0.98), rgba(226, 202, 150, 0.96));
+  --surface-strong: #fff6dc;
+  --surface-dark: #2b160e;
+  --shadow: 0 18px 38px rgba(4, 2, 1, 0.36);
+  --shadow-tight: 0 7px 16px rgba(37, 19, 8, 0.2);
+  --dialog-sheet-shadow: 5px 5px 0 #7e4d25, 10px 10px 0 #d6b676, var(--shadow);
+  --radius-xl: 4px;
+  --radius-lg: 3px;
+  --radius-md: 2px;
 }
 
 * {
@@ -21,17 +39,27 @@
 }
 
 html {
-  font-family: Georgia, 'Times New Roman', serif;
+  min-height: 100%;
   color: var(--ink);
   background:
-    radial-gradient(circle at top, rgba(255, 255, 255, 0.35), transparent 40%),
-    linear-gradient(180deg, var(--page-bg), var(--page-bg-alt));
-  min-height: 100%;
+    radial-gradient(circle at 18% 18%, rgba(171, 107, 55, 0.25), transparent 24rem),
+    radial-gradient(circle at 80% 6%, rgba(119, 65, 31, 0.28), transparent 26rem),
+    repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 5px),
+    linear-gradient(135deg, var(--leather-deep), var(--leather) 48%, #170d09);
+  background-attachment: fixed;
 }
 
 body {
-  margin: 0;
   min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.42) 120%),
+    repeating-radial-gradient(
+      circle at 20% 20%,
+      rgba(255, 255, 255, 0.02) 0 1px,
+      transparent 1px 6px
+    );
+  font-family: Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
 }
 
 button,
@@ -45,6 +73,198 @@ button {
   cursor: pointer;
 }
 
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #ffe19a;
+  outline-offset: 3px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}
+
 a {
   color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms ease;
+  }
+}
+
+body .card,
+body .summary-card,
+body .slot,
+body .history-card,
+body .combatant-card,
+body .round-summary,
+body .ability-card,
+body .log-list article {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  outline: 1px solid rgba(255, 245, 209, 0.58);
+  outline-offset: -7px;
+  background:
+    linear-gradient(130deg, rgba(255, 249, 225, 0.95), rgba(226, 199, 145, 0.91)), var(--surface);
+  box-shadow: var(--shadow-tight);
+}
+
+body .card::before,
+body .summary-card::before,
+body .slot::before,
+body .history-card::before {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid rgba(90, 46, 18, 0.6);
+  border-right: 1px solid rgba(90, 46, 18, 0.6);
+  content: '';
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+body .section-label,
+body .slot-index,
+body .slot-name,
+body label > span,
+body .filter-label {
+  color: var(--ink-soft);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+body h2,
+body h3 {
+  color: var(--ink);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+body input,
+body select,
+body textarea {
+  border: 1px solid rgba(70, 37, 17, 0.62);
+  border-radius: 2px;
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, rgba(255, 250, 230, 0.96), rgba(239, 221, 181, 0.88)),
+    var(--surface-strong);
+  box-shadow: inset 0 1px 4px rgba(79, 43, 18, 0.12);
+}
+
+body textarea {
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 1.65rem,
+      rgba(104, 69, 41, 0.2) 1.7rem,
+      transparent 1.75rem
+    ),
+    linear-gradient(180deg, rgba(255, 250, 230, 0.96), rgba(239, 221, 181, 0.88));
+  line-height: 1.75rem;
+}
+
+body button {
+  border: 1px solid var(--button-border);
+  border-radius: var(--button-radius);
+  color: var(--button-primary-foreground);
+  background: var(--button-primary-background);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 164, 0.26),
+    0 2px 0 rgba(45, 20, 8, 0.75);
+}
+
+body button:hover:not(:disabled) {
+  border-color: #e6bd65;
+  color: #fff9e6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 164, 0.3),
+    0 0 0 1px #e6bd65;
+}
+
+body button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(35, 12, 4, 0.28);
+}
+
+body button:disabled {
+  border-color: rgba(69, 38, 18, 0.38);
+  box-shadow: none;
+}
+
+body .ghost-button,
+body .secondary,
+body .item-action--muted {
+  color: var(--button-secondary-foreground);
+  background: var(--button-secondary-background);
+}
+
+body .danger-button,
+body .item-action--danger {
+  color: var(--button-danger-foreground);
+  background: var(--button-danger-background);
+}
+
+body .status-note {
+  border: 1px solid rgba(104, 58, 19, 0.62);
+  border-radius: 2px;
+  color: var(--ink);
+  background: rgba(236, 212, 159, 0.92);
+  box-shadow: inset 0 0 0 3px rgba(255, 246, 215, 0.5);
+}
+
+body .dialog-shell {
+  z-index: 20;
+  background: radial-gradient(circle at center, transparent 20%, rgba(10, 5, 3, 0.18) 100%);
+}
+
+body .dialog-backdrop {
+  background: rgba(13, 6, 3, 0.82);
+}
+
+body .dialog-card {
+  position: relative;
+  border: 1px solid #d4ad5e;
+  border-radius: 2px;
+  outline: 1px solid rgba(54, 27, 10, 0.92);
+  outline-offset: -9px;
+  background:
+    linear-gradient(135deg, rgba(255, 248, 222, 0.99), rgba(223, 191, 131, 0.98)), var(--surface);
+  box-shadow: var(--dialog-sheet-shadow);
+}
+
+body .manual-save-list li {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  outline: 1px solid rgba(255, 245, 209, 0.48);
+  outline-offset: -5px;
+  background: rgba(249, 236, 203, 0.68);
+}
+
+body .history-card span {
+  color: var(--ink-soft);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  letter-spacing: 0.14em;
 }

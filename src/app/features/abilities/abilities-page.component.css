@@ -130,6 +130,33 @@ p {
   line-height: 1.6;
 }
 
+.toolbar {
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 14px;
+}
+
+.filter-grid {
+  grid-template-columns: minmax(12rem, 18rem);
+}
+
+.ability-card {
+  min-height: 100%;
+}
+
+.ability-card header {
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 8px;
+}
+
+.ability-card header span {
+  min-width: 3.4rem;
+  border: 1px solid rgba(84, 43, 18, 0.38);
+  border-radius: 2px;
+  background: rgba(176, 126, 55, 0.2);
+  color: var(--accent-strong);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+}
+
 @media (max-width: 900px) {
   .abilities-layout,
   .glossary-list {

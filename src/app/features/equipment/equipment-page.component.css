@@ -110,8 +110,7 @@ select {
   width: 100%;
 }
 
-select,
-button {
+select {
   border-radius: 12px;
   border: 1px solid var(--line);
   padding: 10px 12px;
@@ -120,15 +119,37 @@ button {
 }
 
 button {
+  border: 1px solid var(--button-border);
+  border-radius: var(--button-radius);
+  padding: 10px 12px;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  color: white;
-  border: 0;
+  background: var(--button-primary-background);
+  color: var(--button-primary-foreground);
   white-space: nowrap;
 }
 
 .ghost-button {
-  background: rgba(51, 37, 26, 0.84);
+  color: var(--button-secondary-foreground);
+  background: var(--button-secondary-background);
+}
+
+.slot-card {
+  min-height: 236px;
+  border-top: 5px solid rgba(125, 63, 27, 0.82);
+}
+
+.slot-name {
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 8px;
+}
+
+.equip-actions {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+}
+
+.button-row button {
+  border-radius: var(--button-radius);
 }
 
 button:disabled {

@@ -56,18 +56,38 @@ p {
 }
 
 button {
-  border-radius: 12px;
-  border: 0;
+  border: 1px solid var(--button-border);
+  border-radius: var(--button-radius);
   padding: 10px 12px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  color: white;
+  background: var(--button-primary-background);
+  color: var(--button-primary-foreground);
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .ghost-button {
-  background: rgba(51, 37, 26, 0.84);
+  color: var(--button-secondary-foreground);
+  background: var(--button-secondary-background);
+}
+
+.summary-card {
+  border-top: 5px solid rgba(125, 63, 27, 0.82);
+}
+
+.slot {
+  min-height: 226px;
+  border-top: 4px solid rgba(116, 61, 28, 0.78);
+}
+
+.slot-index {
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 6px;
+}
+
+.button-stack {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
 }
 
 button:disabled {

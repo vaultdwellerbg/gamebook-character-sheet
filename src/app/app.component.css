@@ -1,88 +1,138 @@
 .app-shell {
-  max-width: 1240px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 28px 18px 48px;
+  padding: clamp(18px, 3vw, 42px) clamp(12px, 2vw, 28px) 56px;
 }
 
 .hero-banner {
+  position: relative;
   display: grid;
-  grid-template-columns: 1.8fr 1fr;
-  gap: 18px;
-  padding: 28px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xl);
+  grid-template-columns: minmax(0, 1.7fr) minmax(22rem, 1fr);
+  gap: 20px;
+  overflow: hidden;
+  border: 1px solid #d7b76f;
+  outline: 1px solid rgba(47, 25, 10, 0.8);
+  outline-offset: -8px;
+  padding: clamp(24px, 4vw, 42px);
   background:
-    linear-gradient(135deg, rgba(255, 249, 237, 0.94), rgba(236, 214, 167, 0.8)),
-    linear-gradient(180deg, rgba(117, 47, 19, 0.08), transparent);
+    linear-gradient(100deg, rgba(255, 247, 221, 0.97), rgba(225, 195, 137, 0.94)), var(--surface);
   box-shadow: var(--shadow);
 }
 
+.hero-banner::after {
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(80, 43, 18, 0.35);
+  content: '';
+  pointer-events: none;
+}
+
+.hero-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
 .eyebrow {
-  margin: 0 0 8px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
+  margin: 0 0 10px;
   color: var(--ink-soft);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(2.1rem, 5vw, 3.8rem);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: clamp(2.4rem, 6vw, 4.9rem);
+  font-weight: 400;
+  letter-spacing: 0.055em;
+  line-height: 0.92;
+  text-transform: uppercase;
 }
 
 .subtitle {
-  margin: 10px 0 0;
+  margin: 14px 0 0;
   color: var(--ink-soft);
   font-size: 1.05rem;
+  font-style: italic;
 }
 
 .hero-vitals {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-self: end;
 }
 
 .hero-vitals article {
-  padding: 18px;
-  border-radius: var(--radius-lg);
-  background: rgba(255, 252, 245, 0.86);
-  border: 1px solid rgba(84, 55, 32, 0.12);
+  min-width: 0;
+  border: 1px solid var(--line);
+  outline: 1px solid rgba(255, 247, 221, 0.7);
+  outline-offset: -5px;
+  padding: 14px 10px 12px;
+  background: rgba(255, 248, 224, 0.58);
+  text-align: center;
 }
 
 .hero-vitals span {
   display: block;
+  margin-bottom: 5px;
   color: var(--ink-soft);
-  margin-bottom: 8px;
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
 }
 
 .hero-vitals strong {
-  font-size: 1.8rem;
+  display: block;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
 }
 
 .top-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 18px 0 22px;
+  gap: 0;
+  margin: 20px 0 24px;
+  border: 1px solid rgba(235, 207, 145, 0.45);
+  background: rgba(24, 12, 7, 0.72);
+  box-shadow: var(--shadow-tight);
 }
 
 .top-nav a {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 12px 16px 10px;
+  border-right: 1px solid rgba(235, 207, 145, 0.25);
+  color: #f1d99c;
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-align: center;
   text-decoration: none;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: rgba(255, 248, 233, 0.76);
-  border: 1px solid var(--line);
-  transition:
-    transform 160ms ease,
-    background-color 160ms ease;
+  text-transform: uppercase;
+}
+
+.top-nav a:last-child {
+  border-right: 0;
 }
 
 .top-nav a:hover,
 .top-nav a:focus-visible,
 .top-nav .active-link {
+  color: #2a160d;
+  background: linear-gradient(180deg, #e8c77c, #ad722f);
+}
+
+.top-nav .active-link::after {
+  position: absolute;
+  right: 18px;
+  bottom: 4px;
+  left: 18px;
+  height: 2px;
   background: var(--accent-strong);
-  color: white;
-  transform: translateY(-1px);
+  content: '';
 }
 
 .page-frame {
@@ -93,22 +143,24 @@ h1 {
   .hero-banner {
     grid-template-columns: 1fr;
   }
-
-  .hero-vitals {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 640px) {
   .app-shell {
-    padding: 16px 12px 32px;
+    padding: 14px 10px 34px;
   }
 
   .hero-banner {
-    padding: 20px;
+    padding: 24px 20px;
   }
 
   .hero-vitals {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .top-nav a {
+    flex-basis: 33.333%;
+    padding-inline: 8px;
+    border-bottom: 1px solid rgba(235, 207, 145, 0.25);
   }
 }

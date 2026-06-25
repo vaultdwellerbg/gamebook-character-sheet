@@ -37,20 +37,15 @@ const HISTORY_TYPE_LABELS: Record<HistoryEntry['type'], string> = {
     }
 
     .history-card {
-      border-radius: var(--radius-xl);
-      background: var(--surface);
-      border: 1px solid var(--line);
-      padding: 20px;
-      box-shadow: var(--shadow);
+      border-top: 4px solid rgba(116, 61, 28, 0.78);
+      padding: 22px 20px 18px;
     }
 
     span {
       display: block;
       margin-bottom: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      font-size: 0.74rem;
-      color: var(--ink-soft);
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 7px;
     }
 
     strong {

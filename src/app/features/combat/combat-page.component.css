@@ -122,8 +122,7 @@ label span,
 }
 
 input,
-textarea,
-button {
+textarea {
   border-radius: 12px;
   border: 1px solid var(--line);
   padding: 12px 14px;
@@ -137,6 +136,12 @@ textarea {
 }
 
 button {
+  border: 1px solid var(--button-border);
+  border-radius: var(--button-radius);
+  padding: 12px 14px;
+  color: var(--button-primary-foreground);
+  background: var(--button-primary-background);
+  font: inherit;
   cursor: pointer;
 }
 
@@ -147,12 +152,13 @@ button:disabled {
 
 .primary-action {
   margin-top: 14px;
-  background: var(--accent);
-  color: var(--surface-strong);
+  color: var(--button-primary-foreground);
+  background: var(--button-primary-background);
 }
 
 .ghost-button {
-  background: transparent;
+  color: var(--button-secondary-foreground);
+  background: var(--button-secondary-background);
 }
 
 .custom-rules-field {
@@ -372,6 +378,10 @@ button:disabled {
   margin-bottom: 8px;
 }
 
+.ability-card {
+  overflow: visible;
+}
+
 .ability-card header span {
   min-width: 72px;
   border-radius: 999px;
@@ -413,6 +423,80 @@ button:disabled {
 .ability-rule-link:focus .ability-rule-tooltip {
   visibility: visible;
   opacity: 1;
+}
+
+.combat-layout > .card {
+  border-top: 5px solid rgba(125, 63, 27, 0.82);
+}
+
+.combat-heading,
+.dice-sidebar,
+.action-stack,
+.log-list {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
+}
+
+.combatant-card {
+  border-top: 4px solid rgba(116, 61, 28, 0.78);
+}
+
+.combatant-card > header,
+.attribute-modifiers header,
+.ability-card header {
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 7px;
+}
+
+.attribute-modifiers article,
+.dice-group,
+.ability-checklist-item {
+  border-color: rgba(83, 43, 19, 0.5);
+  border-radius: 2px;
+  background: rgba(250, 237, 205, 0.64);
+}
+
+.attribute-modifiers article {
+  outline: 1px solid rgba(255, 245, 212, 0.34);
+  outline-offset: -5px;
+}
+
+.dice-group {
+  padding: 12px;
+}
+
+.die-square {
+  border: 1px solid rgba(78, 39, 16, 0.74);
+  border-radius: 2px;
+  color: var(--accent-strong);
+  background: linear-gradient(145deg, #fff5d6, #dcb66d), var(--surface-strong);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 246, 215, 0.68),
+    0 2px 0 rgba(61, 30, 10, 0.58);
+}
+
+.primary-action,
+.combat-layout .ghost-button {
+  border-radius: var(--button-radius);
+  color: var(--button-primary-foreground);
+  background: var(--button-primary-background);
+}
+
+.combat-layout .ghost-button {
+  color: var(--button-secondary-foreground);
+  background: var(--button-secondary-background);
+}
+
+.ability-card header span {
+  border: 1px solid rgba(84, 43, 18, 0.38);
+  border-radius: 2px;
+  color: var(--accent-strong);
+  background: rgba(176, 126, 55, 0.2);
+}
+
+.ability-rule-tooltip {
+  border-radius: 2px;
+  background: var(--surface-strong);
 }
 
 @media (max-width: 1100px) {

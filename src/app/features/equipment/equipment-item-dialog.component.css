@@ -21,14 +21,16 @@
 .dialog-card {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(720px, 100%);
   max-height: calc(100vh - 40px);
-  overflow: auto;
+  overflow: hidden;
   border-radius: var(--radius-xl);
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  padding: 24px;
+  box-shadow: var(--dialog-sheet-shadow);
+  padding: 32px;
 }
 
 .dialog-actions {
@@ -57,6 +59,9 @@ h2 {
   display: grid;
   gap: 16px;
   margin-top: 20px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .bonus-grid {
@@ -66,8 +71,7 @@ h2 {
 }
 
 input,
-textarea,
-button {
+textarea {
   width: 100%;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -122,10 +126,15 @@ button {
 }
 
 button {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--button-border);
+  border-radius: var(--button-radius);
+  padding: 10px 12px;
+  font: inherit;
   cursor: pointer;
-  border: 0;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  color: white;
+  background: var(--button-primary-background);
+  color: var(--button-primary-foreground);
 }
 
 .dialog-backdrop {
@@ -134,14 +143,57 @@ button {
 
 .suggestion-button,
 .ability-chip {
-  background: rgba(255, 251, 242, 0.86);
+  background: var(--button-light-background);
   border: 1px solid var(--line);
-  color: inherit;
+  color: var(--button-light-foreground);
   text-align: left;
 }
 
+.suggestion-button:hover:not(:disabled),
+.ability-chip:hover:not(:disabled) {
+  border-color: var(--accent-soft);
+  color: var(--button-light-foreground);
+  background: rgba(255, 248, 225, 0.96);
+}
+
+.suggestion-button:hover:not(:disabled) small,
+.ability-chip:hover:not(:disabled) span {
+  color: var(--ink-soft);
+}
+
 .ghost-button {
-  background: rgba(51, 37, 26, 0.84);
+  color: var(--button-secondary-foreground);
+  background: var(--button-secondary-background);
+}
+
+.dialog-header {
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 12px;
+}
+
+.dialog-actions {
+  border-top: 1px solid var(--line-soft);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-top: 14px;
+  background:
+    linear-gradient(180deg, rgba(234, 217, 172, 0.86), rgba(234, 217, 172, 0.98)), var(--surface);
+  box-shadow: 0 -10px 16px rgba(83, 45, 17, 0.12);
+}
+
+.dialog-actions button {
+  flex: 1 1 0;
+}
+
+.bonus-grid {
+  border-block: 1px solid var(--line-soft);
+  padding-block: 12px;
+}
+
+.ability-chip,
+.suggestion-button {
+  border-radius: var(--button-radius);
 }
 
 @media (max-width: 720px) {
