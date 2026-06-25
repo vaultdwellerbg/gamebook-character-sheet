@@ -20,53 +20,55 @@
     </header>
 
     <div class="dialog-form">
-      <label>
-        <span>Career name</span>
-        <input
-          #nameInput
-          type="text"
-          placeholder="Career name"
-          [value]="careerName()"
-          (input)="updateCareerName($event)"
-          (keydown.enter)="save(); $event.preventDefault()"
-        />
-      </label>
-
-      <div class="ability-picker">
+      <div class="dialog-body">
         <label>
-          <span>Career abilities</span>
+          <span>Career name</span>
           <input
-            type="search"
-            placeholder="Search abilities"
-            [value]="abilitySearch()"
-            [disabled]="selectedAbilityIds().length >= 2"
-            (input)="updateAbilitySearch($event)"
+            #nameInput
+            type="text"
+            placeholder="Career name"
+            [value]="careerName()"
+            (input)="updateCareerName($event)"
+            (keydown.enter)="save(); $event.preventDefault()"
           />
         </label>
 
-        <p class="hint">{{ selectedAbilityIds().length }}/2 abilities attached</p>
+        <div class="ability-picker">
+          <label>
+            <span>Career abilities</span>
+            <input
+              type="search"
+              placeholder="Search abilities"
+              [value]="abilitySearch()"
+              [disabled]="selectedAbilityIds().length >= 2"
+              (input)="updateAbilitySearch($event)"
+            />
+          </label>
 
-        @if (abilitySuggestions().length) {
-          <div class="ability-suggestions">
-            @for (ability of abilitySuggestions(); track ability.id) {
-              <button type="button" class="suggestion-button" (click)="addAbility(ability.id)">
-                <strong>{{ ability.name }}</strong>
-                <small>{{ ability.type }}</small>
-              </button>
-            }
-          </div>
-        }
+          <p class="hint">{{ selectedAbilityIds().length }}/2 abilities attached</p>
 
-        @if (selectedAbilities().length) {
-          <div class="selected-abilities">
-            @for (ability of selectedAbilities(); track ability.id) {
-              <button type="button" class="ability-chip" (click)="removeAbility(ability.id)">
-                {{ ability.name }}
-                <span>Remove</span>
-              </button>
-            }
-          </div>
-        }
+          @if (abilitySuggestions().length) {
+            <div class="ability-suggestions">
+              @for (ability of abilitySuggestions(); track ability.id) {
+                <button type="button" class="suggestion-button" (click)="addAbility(ability.id)">
+                  <strong>{{ ability.name }}</strong>
+                  <small>{{ ability.type }}</small>
+                </button>
+              }
+            </div>
+          }
+
+          @if (selectedAbilities().length) {
+            <div class="selected-abilities">
+              @for (ability of selectedAbilities(); track ability.id) {
+                <button type="button" class="ability-chip" (click)="removeAbility(ability.id)">
+                  {{ ability.name }}
+                  <span>Remove</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
       </div>
 
       <div class="dialog-actions">

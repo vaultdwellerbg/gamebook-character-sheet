@@ -58,6 +58,14 @@ describe('BackpackItemDialogComponent', () => {
     });
   });
 
+  it('renders the dialog header without a duplicate close button', () => {
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const header = nativeElement.querySelector('.dialog-header') as HTMLElement;
+
+    expect(header.textContent).toContain('Add Backpack Item');
+    expect(Array.from(header.querySelectorAll('button'))).toEqual([]);
+  });
+
   (['misc', 'quest'] as const).forEach((kind) => {
     it(`hides uses immediately when opening an existing ${kind} item`, () => {
       fixture.componentRef.setInput('item', {

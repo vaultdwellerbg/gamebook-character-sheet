@@ -251,7 +251,7 @@ async function addEquipmentItemWithAbility(
 }
 
 async function addConsumableBackpackItem(page: Page, name: string, uses: string): Promise<void> {
-  const dialog = page.getByRole('dialog', { name: 'Backpack Entry' });
+  const dialog = page.getByRole('dialog', { name: 'Add Backpack Item' });
 
   await page.getByRole('button', { name: 'Add to backpack' }).click();
   await dialog.waitFor();

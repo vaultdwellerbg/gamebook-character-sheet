@@ -77,25 +77,27 @@ test('safe house stashes and re-equips equipment and backpack items', async () =
 
 test('backpack items can be added, edited, and removed through the dialog flow', async () => {
   const page = await openApp('/backpack');
-  const dialog = page.getByRole('dialog', { name: 'Backpack Entry' });
+  const addDialog = page.getByRole('dialog', { name: 'Add Backpack Item' });
 
   await page.getByRole('button', { name: 'Add to backpack' }).click();
-  await dialog.waitFor();
-  await dialog.getByRole('textbox', { name: 'Name' }).fill('Traveler Rope');
-  await dialog.getByRole('spinbutton', { name: 'Uses' }).fill('3');
-  await dialog.getByRole('button', { name: 'Save Item' }).click();
+  await addDialog.waitFor();
+  await addDialog.getByRole('textbox', { name: 'Name' }).fill('Traveler Rope');
+  await addDialog.getByRole('spinbutton', { name: 'Uses' }).fill('3');
+  await addDialog.getByRole('button', { name: 'Save Item' }).click();
 
   await expectTextVisible('Traveler Rope');
   await expectTextVisible('consumable · 3 use');
 
+  const editDialog = page.getByRole('dialog', { name: 'Edit Backpack Item' });
+
   await page.getByRole('button', { name: 'Edit backpack item Traveler Rope' }).click();
-  await dialog.waitFor();
-  await dialog.getByRole('textbox', { name: 'Name' }).fill('Traveler Rope Bundle');
-  await dialog.getByRole('combobox', { name: 'Kind' }).selectOption('misc');
+  await editDialog.waitFor();
+  await editDialog.getByRole('textbox', { name: 'Name' }).fill('Traveler Rope Bundle');
+  await editDialog.getByRole('combobox', { name: 'Kind' }).selectOption('misc');
   await expect
-    .poll(async () => await dialog.getByRole('spinbutton', { name: 'Uses' }).count())
+    .poll(async () => await editDialog.getByRole('spinbutton', { name: 'Uses' }).count())
     .toBe(0);
-  await dialog.getByRole('button', { name: 'Save Item' }).click();
+  await editDialog.getByRole('button', { name: 'Save Item' }).click();
 
   await expectTextVisible('Traveler Rope Bundle');
   await expectTextVisible('misc');
@@ -154,7 +156,7 @@ async function addBackpackItem(
   uses: string,
   abilitySearch?: string
 ): Promise<void> {
-  const dialog = page.getByRole('dialog', { name: 'Backpack Entry' });
+  const dialog = page.getByRole('dialog', { name: 'Add Backpack Item' });
 
   await page.getByRole('button', { name: 'Add to backpack' }).click();
   await dialog.waitFor();

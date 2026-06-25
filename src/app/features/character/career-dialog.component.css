@@ -71,10 +71,19 @@ label span {
 }
 
 .dialog-form {
+  grid-template-rows: minmax(0, 1fr) auto;
   margin-top: 20px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dialog-body {
+  display: grid;
+  gap: 16px;
   min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
+  padding-bottom: 14px;
 }
 
 input {
@@ -181,13 +190,10 @@ button:disabled {
 
 .dialog-actions {
   border-top: 1px solid var(--line-soft);
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
+  margin-top: 14px;
   padding-top: 14px;
-  background:
-    linear-gradient(180deg, rgba(234, 217, 172, 0.86), rgba(234, 217, 172, 0.98)), var(--surface);
-  box-shadow: 0 -10px 16px rgba(83, 45, 17, 0.12);
+  background: transparent;
+  box-shadow: none;
 }
 
 .dialog-actions button,
