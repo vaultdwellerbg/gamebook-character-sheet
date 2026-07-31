@@ -87,6 +87,9 @@ export class CombatPageComponent {
   protected readonly modifierAbilityEntries = computed(() =>
     this.abilityChecklistEntries().filter((entry) => entry.ability.type === 'mo')
   );
+  protected readonly passiveAbilityEntries = computed(() =>
+    this.activeCombatAbilities().filter((entry) => entry.ability.type === 'pa')
+  );
   protected readonly abilityChecklistEntries = computed<CombatAbilityChecklistEntry[]>(() =>
     this.activeCombatAbilities().flatMap((entry) =>
       !isCombatChecklistAbilityType(entry.ability.type)

@@ -115,7 +115,7 @@ Combat tracking is an assisted workspace rather than a fully automated rules eng
 - Roll and record hero and opponent attack speed
 - Resolve winner, loser, stand-off, and damage application by the book rules
 - Distinguish between `damage score` and `damage dice`
-- Show one checklist item for each active `sp`, `co`, and `mo` ability, grouping origins together except for source-specific `channel`, `charm`, `greater-heal`, `heal`, and `regrowth`; leave passive abilities as reminders and consumable backpack actions as per-round uses
+- Show one checklist item for each active `sp`, `co`, and `mo` ability, grouping origins together except for source-specific `channel`, `charm`, `greater-heal`, `heal`, and `regrowth`; show active passive abilities in a non-interactive reference section and keep their full rules in reminders
 - Show end-of-round passive effects such as bleed, venom, disease, fire aura, and barbs
 - Track temporary combat modifiers to speed, brawn, magic, and armour
 - Allow manual health adjustments and temporary attribute modifiers for ability effects and custom enemy rules

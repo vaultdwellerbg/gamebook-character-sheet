@@ -423,6 +423,20 @@
         </section>
 
         <section>
+          <h3>Passive ability</h3>
+          @for (entry of passiveAbilityEntries(); track entry.ability.id) {
+            <div class="ability-checklist-item passive-ability-item">
+              <span>
+                <strong>{{ entry.ability.name }}</strong>
+                <small>From: {{ describeAbilityOrigins(entry.origins) }}</small>
+              </span>
+            </div>
+          } @empty {
+            <p>No active passive abilities.</p>
+          }
+        </section>
+
+        <section>
           <h3>Backpack item</h3>
           @for (item of backpackActionItems(); track item.id) {
             <button

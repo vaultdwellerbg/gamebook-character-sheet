@@ -652,6 +652,77 @@ describe('CombatPageComponent', () => {
     expect(findAbilityCheckbox('Dodge', 'Charm Ring, Charm Wand').checked).toBeTrue();
   });
 
+  it('renders passive abilities as non-interactive checklist references and full reminders', () => {
+    heroStore.saveEquippedItem('main-hand', {
+      name: 'Barbed Cloak',
+      grantedAbilityIds: ['barbs']
+    });
+    startBasicCombat();
+
+    const passiveSection = Array.from(
+      host().querySelectorAll<HTMLElement>('.action-stack section')
+    ).find((section) => section.querySelector('h3')?.textContent?.trim() === 'Passive ability');
+
+    if (!passiveSection) {
+      fail('Expected the Passive ability section to render.');
+      return;
+    }
+
+    expect(passiveSection.textContent).toContain('Barbs');
+    expect(passiveSection.textContent).toContain('From: Barbed Cloak');
+    expect(passiveSection.querySelector('input')).toBeNull();
+    expect(passiveSection.querySelector('button')).toBeNull();
+
+    const reminder = findAbilityReminderCard('Barbs');
+    expect(reminder.textContent).toContain(
+      'You automatically inflict 1 damage to all of your opponents, at the end of every combat round.'
+    );
+  });
+
+  it('groups passive ability origins into one reference row', () => {
+    heroStore.saveEquippedItem('main-hand', {
+      name: 'Barbed Cloak',
+      grantedAbilityIds: ['barbs']
+    });
+    heroStore.saveEquippedItem('left-hand', {
+      name: 'Barbed Ring',
+      grantedAbilityIds: ['barbs']
+    });
+    startBasicCombat();
+
+    const passiveSection = Array.from(
+      host().querySelectorAll<HTMLElement>('.action-stack section')
+    ).find((section) => section.querySelector('h3')?.textContent?.trim() === 'Passive ability');
+
+    if (!passiveSection) {
+      fail('Expected the Passive ability section to render.');
+      return;
+    }
+
+    const rows = passiveSection.querySelectorAll('.passive-ability-item');
+
+    expect(rows).toHaveSize(1);
+    expect(rows[0]?.querySelector('strong')?.textContent?.trim()).toBe('Barbs');
+    expect(rows[0]?.querySelector('small')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'From: Barbed Cloak, Barbed Ring'
+    );
+  });
+
+  it('shows an empty state when no passive abilities are active', () => {
+    startBasicCombat();
+
+    const passiveSection = Array.from(
+      host().querySelectorAll<HTMLElement>('.action-stack section')
+    ).find((section) => section.querySelector('h3')?.textContent?.trim() === 'Passive ability');
+
+    if (!passiveSection) {
+      fail('Expected the Passive ability section to render.');
+      return;
+    }
+
+    expect(passiveSection.textContent).toContain('No active passive abilities.');
+  });
+
   it('groups ordinary abilities across career, equipment, and backpack origins', () => {
     expect(heroStore.setCareer({ name: 'Scout', abilityIds: ['dodge'] })).toBeTrue();
     expect(

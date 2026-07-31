@@ -348,6 +348,10 @@ button:disabled {
   cursor: pointer;
 }
 
+.passive-ability-item {
+  cursor: default;
+}
+
 .ability-checklist-item input {
   width: 1rem;
   min-width: 1rem;
@@ -360,9 +364,10 @@ button:disabled {
   display: grid;
   gap: 2px;
   color: var(--ink);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
   letter-spacing: normal;
   text-transform: none;
-  font-size: inherit;
+  font-size: 1rem;
 }
 
 .ability-checklist-item:has(input:checked) {

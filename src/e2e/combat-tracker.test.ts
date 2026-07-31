@@ -233,6 +233,28 @@ test('ability checklist groups ordinary ability origins into one item', async ()
   await expect.poll(async () => await dodge.isChecked()).toBe(true);
 });
 
+test('passive abilities appear as a reference without checklist controls', async () => {
+  const page = await openApp('/equipment');
+
+  await addEquipmentItemWithAbility(page, 'main hand', 'Barbed Cloak', 'barbs', 'Barbs pa');
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Cave Imp');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  const passiveSection = page
+    .getByRole('heading', { name: 'Passive ability', exact: true })
+    .locator('..');
+
+  await expect
+    .poll(async () => await passiveSection.getByText('Barbs', { exact: true }).count())
+    .toBe(1);
+  await expect
+    .poll(async () => await passiveSection.getByText('From: Barbed Cloak', { exact: true }).count())
+    .toBe(1);
+  await expect.poll(async () => await passiveSection.getByRole('checkbox').count()).toBe(0);
+  await expect.poll(async () => await passiveSection.getByRole('button').count()).toBe(0);
+});
+
 async function addEquipmentItemWithAbility(
   page: Page,
   slotLabel: string,
