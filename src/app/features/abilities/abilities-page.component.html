@@ -23,6 +23,57 @@
   </article>
 
   <article class="card">
+    <p class="section-label">Hero Abilities</p>
+    <label class="hero-ability-picker">
+      <span>Add an ability</span>
+      <input
+        type="search"
+        aria-label="Search hero abilities"
+        placeholder="Search abilities by name"
+        [value]="heroAbilitySearch()"
+        (input)="updateHeroAbilitySearch($event)"
+      />
+    </label>
+
+    @if (heroAbilitySuggestions().length) {
+      <div class="hero-ability-suggestions">
+        @for (ability of heroAbilitySuggestions(); track ability.id) {
+          <button
+            type="button"
+            class="hero-ability-suggestion"
+            [attr.aria-label]="'Add ' + ability.name + ' as hero ability'"
+            (click)="addHeroAbility(ability.id)"
+          >
+            <strong>{{ ability.name }}</strong>
+            <small>{{ ability.type }}</small>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="hero-ability-list">
+      @for (ability of heroAbilities(); track ability.id) {
+        <div class="hero-ability-row">
+          <div class="hero-ability-details">
+            <strong>{{ ability.name }}</strong>
+            <small>{{ ability.type }}</small>
+          </div>
+          <button
+            type="button"
+            class="danger-button"
+            [attr.aria-label]="'Remove ' + ability.name + ' hero ability'"
+            (click)="removeHeroAbility(ability.id)"
+          >
+            Remove
+          </button>
+        </div>
+      } @empty {
+        <p class="empty-state">No hero abilities added.</p>
+      }
+    </div>
+  </article>
+
+  <article class="card">
     <p class="section-label">Career Abilities</p>
     @if (store.currentCareerAbilities().length) {
       <h2>{{ store.currentCareer()?.name }}</h2>

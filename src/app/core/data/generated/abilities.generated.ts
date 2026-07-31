@@ -1074,6 +1074,16 @@ export const GENERATED_ABILITIES: AbilityDefinition[] = [
     usageLimit: 'Primal can only be used once per combat.'
   },
   {
+    id: 'prophecy',
+    name: 'Prophecy',
+    type: 'co',
+    summary:
+      'Use this ability when you have lost a combat round, to avoid taking damage from your opponent.',
+    rulesText:
+      'Use this ability when you have lost a combat round, to avoid taking damage from your opponent. You can only use this ability once per combat.',
+    usageLimit: 'You can only use this ability once per combat.'
+  },
+  {
     id: 'prowler-set',
     name: 'Prowler set',
     type: 'pa',

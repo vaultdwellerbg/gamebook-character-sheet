@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { type Locator, type Page } from 'playwright';
-import { expectBannerToContain, expectTextVisible, openApp } from './playwright-harness';
+import { expectBannerToContain, expectTextVisible, openApp, reopenApp } from './playwright-harness';
 
 function dieButton(page: Page, name: string): Locator {
   return page.getByRole('button', { name: new RegExp(`^(Roll|Reroll) ${name} square`) });
@@ -231,6 +231,41 @@ test('ability checklist groups ordinary ability origins into one item', async ()
     .toBe(1);
   await dodge.check();
   await expect.poll(async () => await dodge.isChecked()).toBe(true);
+});
+
+test('hero abilities appear in the glossary, combat checklist, and survive remount', async () => {
+  const page = await openApp('/abilities');
+
+  await page.getByRole('searchbox', { name: 'Search hero abilities' }).fill('prophecy');
+  await page.getByRole('button', { name: 'Add Prophecy as hero ability' }).click();
+
+  const activeAbilities = page.locator('.card').filter({ hasText: 'Active Sheet Abilities' });
+  await expect.poll(async () => await activeAbilities.getByText('From: Hero').count()).toBe(1);
+
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Cave Imp');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  const prophecy = page.getByRole('checkbox', { name: /Prophecy\s+From:\s+Hero/ });
+  await expect.poll(async () => await prophecy.count()).toBe(1);
+  await prophecy.check();
+
+  await page.getByRole('link', { name: 'Character' }).click();
+  await page.getByRole('link', { name: 'Combat' }).click();
+  await expect.poll(async () => await prophecy.isChecked()).toBe(true);
+
+  const reopenedPage = await reopenApp('/abilities');
+  const reopenedActiveAbilities = reopenedPage
+    .locator('.card')
+    .filter({ hasText: 'Active Sheet Abilities' });
+  await expect
+    .poll(async () => await reopenedActiveAbilities.getByText('From: Hero').count())
+    .toBe(1);
+
+  await reopenedPage.getByRole('button', { name: 'Remove Prophecy hero ability' }).click();
+  await expect
+    .poll(async () => await reopenedActiveAbilities.getByText('From: Hero').count())
+    .toBe(0);
 });
 
 test('passive abilities appear as a reference without checklist controls', async () => {

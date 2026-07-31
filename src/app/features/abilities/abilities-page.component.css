@@ -139,6 +139,70 @@ p {
   grid-template-columns: minmax(12rem, 18rem);
 }
 
+.hero-ability-picker {
+  display: grid;
+  gap: 6px;
+}
+
+.hero-ability-suggestions,
+.hero-ability-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hero-ability-suggestions {
+  border-left: 2px solid rgba(129, 68, 28, 0.58);
+  padding-left: 10px;
+}
+
+.hero-ability-suggestion,
+.hero-ability-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero-ability-suggestion {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  color: var(--button-light-foreground);
+  background: var(--button-light-background);
+  text-align: left;
+}
+
+.hero-ability-suggestion:hover:not(:disabled) {
+  border-color: var(--accent-soft);
+  color: var(--button-light-foreground);
+  background: rgba(255, 248, 225, 0.96);
+}
+
+.hero-ability-suggestion small,
+.hero-ability-row small {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.68rem;
+}
+
+.hero-ability-row {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 8px 0;
+}
+
+.hero-ability-details {
+  display: grid;
+  gap: 3px;
+}
+
+.hero-ability-row .danger-button {
+  width: auto;
+  flex: 0 0 auto;
+}
+
 .ability-card {
   min-height: 100%;
 }

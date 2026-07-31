@@ -38,6 +38,7 @@ describe('HeroStoreService', () => {
     expect(service.hero().stash).toEqual([]);
     expect(service.hero().history).toEqual([]);
     expect(service.hero().abilities.itemAbilityIds).toEqual([]);
+    expect(service.hero().abilities.heroAbilityIds).toEqual([]);
     expect(service.socketBonusOptions()).toEqual([]);
     expect(service.abilities().length).toBeGreaterThan(100);
     expect(service.hero().codeWords).toEqual([]);
@@ -122,6 +123,57 @@ describe('HeroStoreService', () => {
       abilityIds: ['heal', 'focus']
     });
     expect(service.hero().abilities.careerAbilityIds).toEqual(['heal', 'focus']);
+  });
+
+  it('adds and removes unique hero abilities with active origins and history', () => {
+    const initialHistoryCount = service.hero().history.length;
+
+    expect(service.addHeroAbility('prophecy')).toBeTrue();
+    expect(service.hero().abilities.heroAbilityIds).toEqual(['prophecy']);
+    expect(service.activeAbilityEntries().find((entry) => entry.ability.id === 'prophecy')).toEqual(
+      jasmine.objectContaining({
+        origins: [
+          jasmine.objectContaining({
+            kind: 'hero',
+            sourceId: service.hero().id,
+            sourceName: 'Hero'
+          })
+        ]
+      })
+    );
+    expect(service.hero().history.length).toBe(initialHistoryCount + 1);
+    expect(service.hero().history[0]?.message).toBe('Prophecy added to the hero.');
+
+    const updatedAt = service.hero().updatedAt;
+    const historyCount = service.hero().history.length;
+
+    expect(service.addHeroAbility('prophecy')).toBeFalse();
+    expect(service.addHeroAbility('missing-ability')).toBeFalse();
+    expect(service.hero().updatedAt).toBe(updatedAt);
+    expect(service.hero().history.length).toBe(historyCount);
+
+    expect(service.removeHeroAbility('prophecy')).toBeTrue();
+    expect(service.hero().abilities.heroAbilityIds).toEqual([]);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('prophecy');
+    expect(service.hero().history[0]?.message).toBe('Prophecy removed from the hero.');
+
+    const removedHistoryCount = service.hero().history.length;
+    expect(service.removeHeroAbility('prophecy')).toBeFalse();
+    expect(service.hero().history.length).toBe(removedHistoryCount);
+  });
+
+  it('removes only the hero origin when another source grants the same ability', () => {
+    expect(service.addHeroAbility('prophecy')).toBeTrue();
+    expect(service.setCareer({ name: 'Oracle', abilityIds: ['prophecy'] })).toBeTrue();
+
+    expect(service.removeHeroAbility('prophecy')).toBeTrue();
+
+    const prophecy = service
+      .activeAbilityEntries()
+      .find((entry) => entry.ability.id === 'prophecy');
+    expect(prophecy?.origins).toEqual([
+      jasmine.objectContaining({ kind: 'career', sourceName: 'Oracle' })
+    ]);
   });
 
   it('allows careers with zero or one attached ability', () => {
@@ -1131,6 +1183,7 @@ describe('HeroStoreService', () => {
   it('keeps code words and notes in manual saves and restores them when loaded', () => {
     expect(service.addCodeWord('Citadel')).toBeTrue();
     expect(service.updateHeroNotes('Ask the archivist about the sealed gate.')).toBeTrue();
+    expect(service.addHeroAbility('prophecy')).toBeTrue();
     expect(service.setCareer({ name: 'Archivist', abilityIds: ['focus'] })).toBeTrue();
 
     const saveResult = service.createManualSave('With story state');
@@ -1152,6 +1205,7 @@ describe('HeroStoreService', () => {
     expect(loadResult.ok).toBeTrue();
     expect(service.hero().codeWords).toEqual(['Citadel']);
     expect(service.hero().notes).toBe('Ask the archivist about the sealed gate.');
+    expect(service.hero().abilities.heroAbilityIds).toEqual(['prophecy']);
     expect(service.hero().career).toEqual({ name: 'Archivist', abilityIds: ['focus'] });
   });
 
@@ -1271,6 +1325,7 @@ describe('HeroStoreService', () => {
     service.setGold(37);
     service.addCodeWord('Harbinger');
     service.updateHeroNotes('Keep the silver key hidden.');
+    service.addHeroAbility('prophecy');
     service.setCareer({ name: 'Night Blade', abilityIds: ['backstab', 'feint'] });
     const exported = service.exportHero();
 
@@ -1286,6 +1341,7 @@ describe('HeroStoreService', () => {
     expect(service.hero().gold).toBe(37);
     expect(service.hero().codeWords).toEqual(['Harbinger']);
     expect(service.hero().notes).toBe('Keep the silver key hidden.');
+    expect(service.hero().abilities.heroAbilityIds).toEqual(['prophecy']);
     expect(service.hero().career).toEqual({
       name: 'Night Blade',
       abilityIds: ['backstab', 'feint']
@@ -1359,6 +1415,33 @@ describe('HeroStoreService', () => {
     expect(service.hero().stash).toEqual([]);
     expect(service.hero().codeWords).toEqual([]);
     expect(service.hero().notes).toBe('');
+  });
+
+  it('normalizes missing, duplicate, and invalid imported hero abilities', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    const abilities = heroPayload['abilities'] as Record<string, unknown>;
+
+    delete abilities['heroAbilityIds'];
+    expect(service.importHero(JSON.stringify(heroPayload)).ok).toBeTrue();
+    expect(service.hero().abilities.heroAbilityIds).toEqual([]);
+
+    abilities['heroAbilityIds'] = ['prophecy', 'prophecy', 'missing-ability', 7, ''];
+    expect(service.importHero(JSON.stringify(heroPayload)).ok).toBeTrue();
+    expect(service.hero().abilities.heroAbilityIds).toEqual(['prophecy']);
+  });
+
+  it('normalizes non-array imported hero abilities to an empty list', () => {
+    const heroPayload = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    const abilities = heroPayload['abilities'] as Record<string, unknown>;
+
+    for (const malformedValue of ['prophecy', 42, { id: 'prophecy' }]) {
+      abilities['heroAbilityIds'] = malformedValue;
+
+      const result = service.importHero(JSON.stringify(heroPayload));
+
+      expect(result.ok).toBeTrue();
+      expect(service.hero().abilities.heroAbilityIds).toEqual([]);
+    }
   });
 
   it('defaults older imported backpack items without abilities to an empty ability list', () => {
@@ -1580,6 +1663,60 @@ describe('HeroStoreService', () => {
 
     expect(freshService.hero().codeWords).toEqual(['Harbor', 'Gate']);
     expect(freshService.hero().notes).toBe('');
+  });
+
+  it('normalizes malformed stored hero abilities without discarding the hero', () => {
+    const storedHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    const abilities = storedHero['abilities'] as Record<string, unknown>;
+    storedHero['name'] = 'Stored Hero';
+    abilities['heroAbilityIds'] = { id: 'prophecy' };
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(storageKey, JSON.stringify(storedHero));
+    TestBed.configureTestingModule({
+      providers: [HeroStoreService]
+    });
+
+    const freshService = TestBed.inject(HeroStoreService);
+
+    expect(freshService.hero().name).toBe('Stored Hero');
+    expect(freshService.hero().abilities.heroAbilityIds).toEqual([]);
+  });
+
+  it('normalizes malformed hero abilities in stored manual saves', () => {
+    const storedHero = JSON.parse(service.exportHero()) as Record<string, unknown>;
+    const abilities = storedHero['abilities'] as Record<string, unknown>;
+    abilities['heroAbilityIds'] = 'prophecy';
+    const manualSave = {
+      id: 'manual-save-malformed-abilities',
+      name: 'Malformed abilities',
+      hero: storedHero,
+      createdAt: '2026-06-02T00:00:00.000Z',
+      updatedAt: '2026-06-02T00:00:00.000Z'
+    };
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(manualSavesStorageKey, JSON.stringify([manualSave]));
+    TestBed.configureTestingModule({
+      providers: [HeroStoreService]
+    });
+
+    const freshService = TestBed.inject(HeroStoreService);
+
+    expect(freshService.manualSaves()).toHaveSize(1);
+    expect(freshService.manualSaves()[0]?.hero.abilities.heroAbilityIds).toEqual([]);
+  });
+
+  it('clears hero abilities on reset while preserving them in a manual save', () => {
+    expect(service.addHeroAbility('prophecy')).toBeTrue();
+    const saveResult = service.createManualSave('Prophecy checkpoint');
+
+    expect(saveResult.ok).toBeTrue();
+    service.resetHero();
+
+    expect(service.hero().abilities.heroAbilityIds).toEqual([]);
+    expect(service.activeAbilities().map((ability) => ability.id)).not.toContain('prophecy');
+    expect(service.manualSaves()[0]?.hero.abilities.heroAbilityIds).toEqual(['prophecy']);
   });
 
   it('loads stored hero JSON with career data', () => {

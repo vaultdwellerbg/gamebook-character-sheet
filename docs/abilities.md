@@ -270,6 +270,8 @@ round you must lower your speed by 1. This ability can only be used once per com
 - Primal (co): Instead of rolling for a damage score, you can cast this enchantment. It will
 automatically raise your own or an ally’s brawn and magic score by 2 for the remainder of the
 battle. Primal can only be used once per combat.
+- Prophecy (co): Use this ability when you have lost a combat round, to avoid taking damage from
+your opponent. You can only use this ability once per combat.
 - Prowler set (pa): If your hero is wearing all three items from the prowler set (head, gloves and
 chest) then you may use the prowler ability. This allows you to use evade, blind strike, backstab,
 sidestep and vanish (if available) without counting them towards your quota of hexed abilities.

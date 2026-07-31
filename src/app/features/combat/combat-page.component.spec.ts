@@ -679,6 +679,43 @@ describe('CombatPageComponent', () => {
     );
   });
 
+  it('shows manually added hero abilities in the combat checklist and reminders', () => {
+    expect(heroStore.addHeroAbility('prophecy')).toBeTrue();
+    startBasicCombat();
+
+    const prophecy = findAbilityCheckbox('Prophecy', 'Hero');
+
+    expect(prophecy.checked).toBeFalse();
+    expect(findAbilityReminderCard('Prophecy').textContent).toContain(
+      'Use this ability when you have lost a combat round'
+    );
+
+    setAbilityCheckbox(prophecy, true);
+
+    expect(findAbilityCheckbox('Prophecy', 'Hero').checked).toBeTrue();
+  });
+
+  it('shows a manually added passive hero ability only as a reference', () => {
+    expect(heroStore.addHeroAbility('barbs')).toBeTrue();
+    startBasicCombat();
+
+    const passiveSection = Array.from(
+      host().querySelectorAll<HTMLElement>('.action-stack section')
+    ).find((section) => section.querySelector('h3')?.textContent?.trim() === 'Passive ability');
+
+    if (!passiveSection) {
+      fail('Expected the Passive ability section to render.');
+      return;
+    }
+
+    expect(passiveSection.textContent).toContain('From: Hero');
+    expect(passiveSection.textContent).toContain('Barbs');
+    expect(queryAbilityCheckbox('Barbs', 'Hero')).toBeNull();
+    expect(findAbilityReminderCard('Barbs').textContent).toContain(
+      'You automatically inflict 1 damage to all of your opponents'
+    );
+  });
+
   it('groups passive ability origins into one reference row', () => {
     heroStore.saveEquippedItem('main-hand', {
       name: 'Barbed Cloak',

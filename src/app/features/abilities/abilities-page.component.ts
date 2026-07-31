@@ -27,6 +27,7 @@ export class AbilitiesPageComponent {
   protected readonly abilityTypeFilters = ABILITY_TYPE_FILTERS;
   protected readonly searchTerm = signal('');
   protected readonly selectedType = signal<AbilityTypeFilter>('all');
+  protected readonly heroAbilitySearch = signal('');
   protected readonly filteredAbilities = computed(() => {
     const query = this.searchTerm().trim().toLowerCase();
     const selectedType = this.selectedType();
@@ -49,6 +50,27 @@ export class AbilitiesPageComponent {
       return matchesSearch && matchesType;
     });
   });
+  protected readonly heroAbilities = computed(() => {
+    const selectedIds = new Set(this.store.hero().abilities.heroAbilityIds);
+
+    return this.store.abilities().filter((ability) => selectedIds.has(ability.id));
+  });
+  protected readonly heroAbilitySuggestions = computed(() => {
+    const query = this.heroAbilitySearch().trim().toLowerCase();
+    const selectedIds = new Set(this.store.hero().abilities.heroAbilityIds);
+
+    if (!query) {
+      return [];
+    }
+
+    return this.store
+      .abilities()
+      .filter(
+        (ability) => !selectedIds.has(ability.id) && ability.name.toLowerCase().includes(query)
+      )
+      .sort((left, right) => suggestionRank(left.name, query) - suggestionRank(right.name, query))
+      .slice(0, 6);
+  });
 
   protected updateSearchTerm(event: Event): void {
     this.searchTerm.set(getControlValue(event));
@@ -62,7 +84,25 @@ export class AbilitiesPageComponent {
     }
   }
 
+  protected updateHeroAbilitySearch(event: Event): void {
+    this.heroAbilitySearch.set(getControlValue(event));
+  }
+
+  protected addHeroAbility(abilityId: string): void {
+    if (this.store.addHeroAbility(abilityId)) {
+      this.heroAbilitySearch.set('');
+    }
+  }
+
+  protected removeHeroAbility(abilityId: string): void {
+    this.store.removeHeroAbility(abilityId);
+  }
+
   protected describeOrigin(origin: ActiveAbilityOrigin): string {
+    if (origin.kind === 'hero') {
+      return 'Hero';
+    }
+
     if (origin.kind === 'career') {
       return `${origin.sourceName} career`;
     }
@@ -85,4 +125,10 @@ export class AbilitiesPageComponent {
   protected describeOrigins(origins: ActiveAbilityOrigin[]): string {
     return origins.map((origin) => this.describeOrigin(origin)).join(', ');
   }
+}
+
+function suggestionRank(name: string, query: string): number {
+  const normalizedName = name.toLowerCase();
+
+  return normalizedName === query ? 0 : normalizedName.startsWith(query) ? 1 : 2;
 }

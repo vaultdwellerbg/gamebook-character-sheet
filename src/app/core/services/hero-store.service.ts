@@ -90,7 +90,12 @@ export class HeroStoreService {
   });
   readonly activeAbilityEntries = computed<ActiveAbilityEntry[]>(() => {
     const originMap = new Map<string, ActiveAbilityOrigin[]>();
+    const hero = this.hero();
     const currentCareer = this.currentCareer();
+
+    this.addAbilityOrigins(hero.abilities.heroAbilityIds, originMap, [
+      { kind: 'hero', sourceId: hero.id, sourceName: 'Hero' }
+    ]);
 
     if (currentCareer) {
       this.addAbilityOrigins(currentCareer.abilityIds, originMap, [
@@ -200,6 +205,42 @@ export class HeroStoreService {
       })
     );
     this.addHistory('career', 'Career cleared.');
+    return true;
+  }
+
+  addHeroAbility(abilityId: string): boolean {
+    const ability = GENERATED_ABILITIES.find((candidate) => candidate.id === abilityId);
+    const heroAbilityIds = this.hero().abilities.heroAbilityIds;
+
+    if (!ability || heroAbilityIds.includes(abilityId)) {
+      return false;
+    }
+
+    this.patchHero({
+      abilities: {
+        ...this.hero().abilities,
+        heroAbilityIds: [...heroAbilityIds, abilityId]
+      }
+    });
+    this.addHistory('ability', `${ability.name} added to the hero.`);
+    return true;
+  }
+
+  removeHeroAbility(abilityId: string): boolean {
+    const ability = GENERATED_ABILITIES.find((candidate) => candidate.id === abilityId);
+    const heroAbilityIds = this.hero().abilities.heroAbilityIds;
+
+    if (!ability || !heroAbilityIds.includes(abilityId)) {
+      return false;
+    }
+
+    this.patchHero({
+      abilities: {
+        ...this.hero().abilities,
+        heroAbilityIds: heroAbilityIds.filter((candidate) => candidate !== abilityId)
+      }
+    });
+    this.addHistory('ability', `${ability.name} removed from the hero.`);
     return true;
   }
 
@@ -932,7 +973,8 @@ export class HeroStoreService {
       },
       abilities: {
         ...defaults.abilities,
-        ...parsed.abilities
+        ...parsed.abilities,
+        heroAbilityIds: this.normalizeHeroAbilityIds(parsed.abilities?.heroAbilityIds)
       },
       backpack: this.normalizeBackpackItems(parsed.backpack),
       stash: this.normalizeStashEntries(parsed.stash),
@@ -1093,7 +1135,8 @@ export class HeroStoreService {
       abilities: {
         ...hero.abilities,
         careerAbilityIds: [...(hero.career?.abilityIds ?? [])],
-        itemAbilityIds: [...new Set([...equipmentAbilityIds, ...backpackAbilityIds])]
+        itemAbilityIds: [...new Set([...equipmentAbilityIds, ...backpackAbilityIds])],
+        heroAbilityIds: this.normalizeHeroAbilityIds(hero.abilities.heroAbilityIds)
       }
     };
   }
@@ -1274,12 +1317,22 @@ export class HeroStoreService {
   }
 
   private normalizeAbilityIds(value: readonly unknown[] | undefined): string[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
     return [
       ...new Set(
-        (value ?? []).filter(
+        value.filter(
           (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0
         )
       )
     ];
+  }
+
+  private normalizeHeroAbilityIds(value: readonly unknown[] | undefined): string[] {
+    const validIds = new Set(GENERATED_ABILITIES.map((ability) => ability.id));
+
+    return this.normalizeAbilityIds(value).filter((abilityId) => validIds.has(abilityId));
   }
 }

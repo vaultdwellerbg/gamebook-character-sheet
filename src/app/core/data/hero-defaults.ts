@@ -40,7 +40,8 @@ export function createDefaultHero(updatedAt = DEFAULT_UPDATED_AT): HeroSheet {
     abilities: {
       careerAbilityIds: [],
       itemAbilityIds: [],
-      activeSetAbilityIds: []
+      activeSetAbilityIds: [],
+      heroAbilityIds: []
     },
     history: [],
     updatedAt

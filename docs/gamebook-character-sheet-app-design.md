@@ -28,6 +28,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 - Setting a new career replaces the old career's abilities
 - A career can attach up to two special abilities from the glossary
 - Equipment can also grant special abilities
+- A hero can have manually added abilities from the glossary that are not attached to another source
 - Abilities include type markers such as `mo`, `co`, `pa`, and `sp`
 - Some abilities have equipment requirements, usage limits, set bonuses, or glossary cross-references
 - Combat runs in rounds with attack speed, damage score, armour mitigation, and passive end-of-round effects
@@ -44,7 +45,7 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 5. Manage backpack items with a visible five-slot limit.
 6. Stash extra equipment or backpack objects in the safe house and later re-equip them.
 7. Update maximum health, armour, gold, and attributes on the character sheet; update current health during combat.
-8. View all active special abilities from both career and equipped items in one place.
+8. View all active special abilities from the hero, career, and equipped items in one place.
 9. Read ability details, usage limits, and related glossary references.
 10. Save progress automatically and resume later.
 
@@ -78,9 +79,10 @@ The current design is based on [rules.md](/run/media/system/Stuff/Projects/test/
 ### Special abilities
 
 - Dedicated abilities panel on the sheet
+- Manually added hero abilities from the predefined glossary
 - Up to two career ability slots for the active career
 - Additional ability entries granted by equipment
-- Ability source badges such as `career`, `item`, and `set`
+- Ability source badges such as `hero`, `career`, `item`, and `set`
 - Ability metadata for category, once-per-combat limits, requirements, and linked abilities
 - Ability detail view for glossary text and combat effect notes
 
@@ -278,6 +280,7 @@ export interface AbilityState {
   careerAbilityIds: string[];
   itemAbilityIds: string[];
   activeSetAbilityIds: string[];
+  heroAbilityIds: string[];
 }
 
 export interface AbilityDefinition {
@@ -341,7 +344,7 @@ Because of that, the app should treat ability entries as structured data rather 
 - Stashed equipment does not contribute active abilities, attributes, or socket bonuses
 - Re-equipping stashed equipment restores its original slot and can swap the currently equipped item into the stash
 - Re-equipping stashed backpack items is blocked when the backpack is full
-- Active abilities are computed from the career, equipped items, carried backpack items, active set bonuses, and item socket bonuses
+- Active abilities are computed from hero-level abilities, the career, equipped items, carried backpack items, active set bonuses, and item socket bonuses
 - Backpack item abilities are active while the item is carried, inactive while stashed, and restored when re-equipped from the safe house
 - Editing career replaces the previous career name and attached abilities
 - The sheet always shows path and career together at the top
@@ -414,6 +417,7 @@ Because of that, the app should treat ability entries as structured data rather 
 
 ### Abilities screen
 
+- Manually added hero abilities with add/remove controls
 - Current career abilities at the top
 - Item-granted abilities below
 - Active set abilities in a separate section

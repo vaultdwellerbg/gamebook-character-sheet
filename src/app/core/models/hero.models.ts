@@ -97,6 +97,7 @@ export interface AbilityState {
   careerAbilityIds: string[];
   itemAbilityIds: string[];
   activeSetAbilityIds: string[];
+  heroAbilityIds: string[];
 }
 
 export interface HeroCareer {
@@ -110,7 +111,7 @@ export interface HeroCareerInput {
 }
 
 export interface ActiveAbilityOrigin {
-  kind: 'career' | 'item' | 'backpack' | 'socket' | 'set';
+  kind: 'hero' | 'career' | 'item' | 'backpack' | 'socket' | 'set';
   sourceId: string;
   sourceName: string;
   slot?: string;
