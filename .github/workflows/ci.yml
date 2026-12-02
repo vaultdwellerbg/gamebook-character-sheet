@@ -39,6 +39,9 @@ jobs:
           CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           sudo ln -sf "$CHROME_PATH" /usr/bin/chromium-browser
 
+      - name: Allow Chromium sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      
       - name: Unit tests with coverage
         run: npm run test:coverage
 
