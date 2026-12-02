@@ -1,13 +1,22 @@
 # AGENTS
 
-## General Instructions
+## Validation
+
+The checks listed here override the global "narrowest relevant check" rule.
 
 When making changes, always validate by running the scripts:
-- `lint` 
+
+- `lint`
 - `format:check`
 - `test`
 - `test:coverage`
 - `test:e2e`
+
+Additional rules:
+
+- Run the unit test script before creating a commit.
+- Every new feature or bugfix must include or update unit test coverage.
+- Unit test coverage must remain above 90%.
 
 ## Angular Instructions
 
