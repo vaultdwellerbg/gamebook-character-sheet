@@ -41,7 +41,7 @@ jobs:
 
       - name: Allow Chromium sandbox
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      
+
       - name: Unit tests with coverage
         run: npm run test:coverage
 
