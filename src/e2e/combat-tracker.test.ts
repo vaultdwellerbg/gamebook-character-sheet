@@ -54,6 +54,7 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
   await page.getByRole('spinbutton', { name: 'Health' }).fill('8');
   await page.getByRole('spinbutton', { name: 'speed' }).fill('1');
   await page.getByRole('spinbutton', { name: 'brawn' }).fill('2');
+  await page.getByRole('spinbutton', { name: 'armour' }).fill('2');
   await page
     .getByRole('textbox', { name: 'Custom combat rules' })
     .fill('If the imp rolls a 1 or 2, the hero loses 1 health.');
@@ -75,6 +76,20 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
   await heroSpeedModifierInput.fill('2');
   await expect.poll(async () => await heroSpeedModifierInput.inputValue()).toBe('2');
 
+  const heroEffectiveSpeed = page
+    .locator('.attribute-modifiers article')
+    .filter({ has: heroSpeedModifierInput })
+    .locator('header strong');
+
+  await expect.poll(async () => ((await heroEffectiveSpeed.textContent()) ?? '').trim()).toBe('2');
+
+  const heroArmourModifierInput = page.getByRole('spinbutton', {
+    name: 'Hero temporary armour modifier'
+  });
+
+  await heroArmourModifierInput.fill('1');
+  await expect.poll(async () => await heroArmourModifierInput.inputValue()).toBe('1');
+
   await page.getByRole('spinbutton', { name: 'Hero current health' }).fill('29');
   await expectBannerToContain('29/30');
 
@@ -84,7 +99,17 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
   const heroFirstDie = await validDieValue(page, 'hero speed die 1');
   const opponentFirstDie = await validDieValue(page, 'opponent speed die 1');
   const opponentSecondDie = await validDieValue(page, 'opponent speed die 2');
-  const heroSecondDie = await rerollUntilChanged(page, 'hero speed die 2');
+  let heroSecondDie = await rerollUntilChanged(page, 'hero speed die 2');
+  const heroSpeedTotalFor = (secondDie: string): number =>
+    Number(heroFirstDie) + Number(secondDie) + 2;
+  const opponentSpeedTotal = Number(opponentFirstDie) + Number(opponentSecondDie) + 1;
+
+  // A stand-off deals no damage, so reroll once more to guarantee a winner for the armour checks.
+  if (heroSpeedTotalFor(heroSecondDie) === opponentSpeedTotal) {
+    heroSecondDie = await rerollUntilChanged(page, 'hero speed die 2');
+  }
+
+  const heroSpeedTotal = heroSpeedTotalFor(heroSecondDie);
   const damageDie = await validDieValue(page, 'damage die');
 
   const logCountBeforeFreeDie = await page.locator('.log-list article').count();
@@ -110,13 +135,29 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
 
   await page.getByRole('button', { name: 'Resolve base round' }).click();
 
-  await expectTextVisible(`Hero speed ${heroFirstDie} + ${heroSecondDie}`);
-  await expectTextVisible(`Opponent speed ${opponentFirstDie} + ${opponentSecondDie}`);
-  const heroSpeedTotal = Number(heroFirstDie) + Number(heroSecondDie) + 2;
-  const opponentSpeedTotal = Number(opponentFirstDie) + Number(opponentSecondDie) + 1;
+  await expectTextVisible(`Hero speed ${heroFirstDie} + ${heroSecondDie} = ${heroSpeedTotal} ·`);
+  await expectTextVisible(
+    `Opponent speed ${opponentFirstDie} + ${opponentSecondDie} = ${opponentSpeedTotal}`
+  );
 
-  if (heroSpeedTotal !== opponentSpeedTotal) {
-    await expectTextVisible(`Damage die ${damageDie}`);
+  // Hero: brawn 0, magic 0, armour 0 + 1 modifier. Cave Imp: brawn 2, armour 2.
+  const heroWins = heroSpeedTotal > opponentSpeedTotal;
+  const damageScore = Number(damageDie) + (heroWins ? 0 : 2);
+  const damageAfterArmour = Math.max(0, damageScore - (heroWins ? 2 : 1));
+
+  await expectTextVisible(
+    `Damage die ${damageDie} · score ${damageScore} · after armour ${damageAfterArmour}`
+  );
+
+  if (heroWins) {
+    await expect
+      .poll(
+        async () =>
+          await page.getByRole('spinbutton', { name: 'Opponent current health' }).inputValue()
+      )
+      .toBe(String(8 - damageAfterArmour));
+  } else {
+    await expectBannerToContain(`${29 - damageAfterArmour}/30`);
   }
 
   await expect.poll(async () => await page.locator('.log-list article').count()).toBeGreaterThan(0);

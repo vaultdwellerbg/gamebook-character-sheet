@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CombatRollInput } from '../models/combat.models';
 import {
   createOriginCombatAbilityInstanceId,
   createSharedCombatAbilityInstanceId
@@ -229,6 +230,36 @@ describe('CombatTrackerService', () => {
     expect(combat.state().round).toBe(1);
     expect(combat.state().log.length).toBe(0);
     expect(combat.state().opponent?.health.current).toBe(10);
+    expect(heroStore.hero().attributes.health.current).toBe(30);
+  });
+
+  it('rejects speed and damage dice outside 1-6', () => {
+    combat.startCombat({
+      name: 'Bandit',
+      health: 50,
+      speed: 0,
+      brawn: 0,
+      magic: 0,
+      armour: 0,
+      customRules: ''
+    });
+
+    // Each input would resolve a decisive round if its out-of-range die were accepted.
+    const outOfRangeInputs: CombatRollInput[] = [
+      { heroSpeedDice: [7, 1], opponentSpeedDice: [1, 1], damageDie: 4 },
+      { heroSpeedDice: [1, 1], opponentSpeedDice: [1, 7], damageDie: 4 },
+      { heroSpeedDice: [-1, 6], opponentSpeedDice: [1, 1], damageDie: 4 },
+      { heroSpeedDice: [1, 1], opponentSpeedDice: [6, -1], damageDie: 4 },
+      { heroSpeedDice: [6, 6], opponentSpeedDice: [1, 1], damageDie: -1 }
+    ];
+
+    for (const input of outOfRangeInputs) {
+      expect(combat.rollRound(input)).withContext(JSON.stringify(input)).toBeNull();
+    }
+
+    expect(combat.state().round).toBe(1);
+    expect(combat.state().log.length).toBe(0);
+    expect(combat.state().opponent?.health.current).toBe(50);
     expect(heroStore.hero().attributes.health.current).toBe(30);
   });
 
