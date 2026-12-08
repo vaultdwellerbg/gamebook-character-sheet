@@ -47,6 +47,32 @@ async function rerollUntilChanged(page: Page, name: string): Promise<string> {
   throw new Error(`Expected ${name} to change after repeated rerolls.`);
 }
 
+async function rollChosenDice(
+  page: Page,
+  buttonName: string,
+  dice: readonly number[]
+): Promise<void> {
+  // Pin Math.random so each die rolled by the next click takes the chosen value, then restore it.
+  await page.evaluate(
+    (randomValues) => {
+      const originalRandom = Math.random;
+      const queue = [...randomValues];
+
+      Math.random = () => {
+        const nextValue = queue.shift() ?? originalRandom();
+
+        if (queue.length === 0) {
+          Math.random = originalRandom;
+        }
+
+        return nextValue;
+      };
+    },
+    dice.map((die) => (die - 0.5) / 6)
+  );
+  await page.getByRole('button', { name: buttonName, exact: true }).click();
+}
+
 test('assisted combat tracker starts combat and supports manual rule adjustments', async () => {
   const page = await openApp('/combat');
 
@@ -221,6 +247,55 @@ test('terminal combat results lock mutations until combat ends', async () => {
   await page.getByRole('button', { name: 'End combat' }).click();
 
   await expectTextVisible('Start combat');
+});
+
+test('undo last round restores the displayed health and round number and disables the button', async () => {
+  const page = await openApp('/combat');
+  const roundHeading = page.locator('.combat-heading h2');
+  const roundHeadingText = async (): Promise<string> =>
+    ((await roundHeading.textContent()) ?? '').trim();
+  const undoButton = page.getByRole('button', { name: 'Undo last round' });
+
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Ogre');
+  await page.getByRole('spinbutton', { name: 'Health' }).fill('10');
+  await page.getByRole('spinbutton', { name: 'brawn' }).fill('5');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  await expect.poll(roundHeadingText).toBe('Round 1');
+  await expectBannerToContain('30/30');
+
+  // Opponent wins on speed (2 vs 12) and deals damage die 3 + brawn 5 = 8 to the hero.
+  await rollChosenDice(page, 'Roll hero speed dice', [1, 1]);
+  await rollChosenDice(page, 'Roll opponent speed dice', [6, 6]);
+  await rollChosenDice(page, 'Roll damage die', [3]);
+  await expect.poll(async () => await dieValue(page, 'hero speed die 1')).toBe('1');
+  await expect.poll(async () => await dieValue(page, 'hero speed die 2')).toBe('1');
+  await expect.poll(async () => await dieValue(page, 'opponent speed die 1')).toBe('6');
+  await expect.poll(async () => await dieValue(page, 'opponent speed die 2')).toBe('6');
+  await expect.poll(async () => await dieValue(page, 'damage die')).toBe('3');
+
+  await page.getByRole('button', { name: 'Resolve base round' }).click();
+
+  await expectBannerToContain('22/30');
+  await expect.poll(roundHeadingText).toBe('Round 2');
+
+  await expect.poll(async () => await undoButton.count()).toBe(1);
+  await undoButton.click();
+
+  await expectBannerToContain('30/30');
+  await expect
+    .poll(
+      async () => await page.getByRole('spinbutton', { name: 'Hero current health' }).inputValue()
+    )
+    .toBe('30');
+  await expect
+    .poll(
+      async () =>
+        await page.getByRole('spinbutton', { name: 'Opponent current health' }).inputValue()
+    )
+    .toBe('10');
+  await expect.poll(roundHeadingText).toBe('Round 1');
+  await expect.poll(async () => await undoButton.isDisabled()).toBe(true);
 });
 
 test('ability checklist keeps duplicate item sources separate across rounds and navigation', async () => {

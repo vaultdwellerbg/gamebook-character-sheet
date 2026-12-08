@@ -951,4 +951,265 @@ describe('CombatTrackerService', () => {
     expect(combat.setOpponentHealth(Number.POSITIVE_INFINITY)).toBeFalse();
     expect(combat.state().log.length).toBe(4);
   });
+
+  describe('undoLastRound', () => {
+    function startOgreCombat(): void {
+      combat.startCombat({
+        name: 'Ogre',
+        health: 10,
+        speed: 4,
+        brawn: 5,
+        magic: 0,
+        armour: 0,
+        customRules: ''
+      });
+    }
+
+    it('hero takes damage: restores hero health, round number, log and last-round result', () => {
+      startOgreCombat();
+      const result = combat.rollRound({
+        heroSpeedDice: [1, 1],
+        opponentSpeedDice: [6, 6],
+        damageDie: 3
+      });
+
+      expect(result?.damageAfterArmour).toBe(8);
+      expect(heroStore.hero().attributes.health.current).toBe(22);
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(heroStore.hero().attributes.health.current).toBe(30);
+      expect(combat.state().round).toBe(1);
+      expect(combat.state().log.length).toBe(0);
+      expect(combat.state().lastRound).toBeNull();
+    });
+
+    it('opponent takes damage: restores opponent health, round number, log and last-round result', () => {
+      startBasicCombat();
+      const result = combat.rollRound({
+        heroSpeedDice: [6, 6],
+        opponentSpeedDice: [1, 1],
+        damageDie: 4
+      });
+
+      expect(result?.damageAfterArmour).toBe(4);
+      expect(combat.state().opponent?.health.current).toBe(6);
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(combat.state().opponent?.health.current).toBe(10);
+      expect(combat.state().round).toBe(1);
+      expect(combat.state().log.length).toBe(0);
+      expect(combat.state().lastRound).toBeNull();
+    });
+
+    it('stand-off: restores the round number and removes the log entry', () => {
+      startBasicCombat();
+      const result = combat.rollRound({
+        heroSpeedDice: [3, 3],
+        opponentSpeedDice: [3, 3]
+      });
+
+      expect(result?.outcome).toBe('stand-off');
+      expect(combat.state().round).toBe(2);
+      expect(combat.state().log.length).toBe(1);
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(combat.state().round).toBe(1);
+      expect(combat.state().log.length).toBe(0);
+    });
+
+    it('victory reopens combat: restores active status and opponent health and allows rolling', () => {
+      combat.startCombat({
+        name: 'Fragile Shade',
+        health: 4,
+        speed: 0,
+        brawn: 0,
+        magic: 0,
+        armour: 0,
+        customRules: ''
+      });
+      combat.rollRound({
+        heroSpeedDice: [6, 6],
+        opponentSpeedDice: [1, 1],
+        damageDie: 4
+      });
+
+      expect(combat.state().status).toBe('hero-victory');
+      expect(combat.state().opponent?.health.current).toBe(0);
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(combat.state().status).toBe('active');
+      expect(combat.state().opponent?.health.current).toBe(4);
+      expect(combat.canRollRound()).toBeTrue();
+    });
+
+    it('defeat reopens combat: restores active status and hero health and allows rolling', () => {
+      heroStore.adjustCombatHealth(-25);
+      startOgreCombat();
+      combat.rollRound({
+        heroSpeedDice: [1, 1],
+        opponentSpeedDice: [6, 6],
+        damageDie: 3
+      });
+
+      expect(combat.state().status).toBe('opponent-victory');
+      expect(heroStore.hero().attributes.health.current).toBe(0);
+
+      expect(combat.undoLastRound()).toBeTrue();
+      TestBed.tick();
+
+      expect(combat.state().status).toBe('active');
+      expect(heroStore.hero().attributes.health.current).toBe(5);
+      expect(combat.canRollRound()).toBeTrue();
+    });
+
+    it('multiple levels: two undos return to the state after round 1 and a third to before round 1', () => {
+      startBasicCombat();
+      const roundOne = combat.rollRound({
+        heroSpeedDice: [6, 6],
+        opponentSpeedDice: [1, 1],
+        damageDie: 2
+      });
+      const logAfterRoundOne = combat.state().log;
+
+      combat.rollRound({
+        heroSpeedDice: [1, 1],
+        opponentSpeedDice: [6, 6],
+        damageDie: 3
+      });
+      combat.rollRound({
+        heroSpeedDice: [6, 6],
+        opponentSpeedDice: [1, 1],
+        damageDie: 1
+      });
+
+      expect(roundOne).not.toBeNull();
+      expect(heroStore.hero().attributes.health.current).toBe(27);
+      expect(combat.state().opponent?.health.current).toBe(7);
+      expect(combat.state().round).toBe(4);
+
+      expect(combat.undoLastRound()).toBeTrue();
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(heroStore.hero().attributes.health.current).toBe(30);
+      expect(combat.state().opponent?.health.current).toBe(8);
+      expect(combat.state().round).toBe(2);
+      expect(combat.state().status).toBe('active');
+      expect(combat.state().lastRound).toEqual(roundOne);
+      expect(combat.state().log.length).toBe(1);
+      expect(combat.state().log).toEqual(logAfterRoundOne);
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(heroStore.hero().attributes.health.current).toBe(30);
+      expect(combat.state().opponent?.health.current).toBe(10);
+      expect(combat.state().round).toBe(1);
+      expect(combat.state().status).toBe('active');
+      expect(combat.state().lastRound).toBeNull();
+      expect(combat.state().log.length).toBe(0);
+    });
+
+    it('nothing to undo: returns false and changes nothing without rolled rounds or after combat ends', () => {
+      startBasicCombat();
+      const stateWithoutRounds = combat.state();
+      const historyLengthWithoutRounds = heroStore.hero().history.length;
+
+      expect(combat.undoLastRound()).toBeFalse();
+
+      expect(combat.state()).toEqual(stateWithoutRounds);
+      expect(heroStore.hero().attributes.health.current).toBe(30);
+      expect(heroStore.hero().history.length).toBe(historyLengthWithoutRounds);
+
+      combat.rollRound({
+        heroSpeedDice: [1, 1],
+        opponentSpeedDice: [6, 6],
+        damageDie: 3
+      });
+      combat.endCombat();
+      const idleState = combat.state();
+      const historyLengthAfterEnding = heroStore.hero().history.length;
+
+      expect(idleState.status).toBe('idle');
+      expect(combat.undoLastRound()).toBeFalse();
+
+      expect(combat.state()).toEqual(idleState);
+      expect(heroStore.hero().attributes.health.current).toBe(30);
+      expect(heroStore.hero().history.length).toBe(historyLengthAfterEnding);
+
+      startBasicCombat();
+
+      expect(combat.undoLastRound()).toBeFalse();
+
+      expect(combat.state().round).toBe(1);
+      expect(combat.state().log.length).toBe(0);
+      expect(combat.state().opponent?.health.current).toBe(10);
+      expect(heroStore.hero().attributes.health.current).toBe(30);
+    });
+
+    it('modifiers are kept: a speed modifier set after the undone round stays at +2', () => {
+      startBasicCombat();
+      combat.rollRound({
+        heroSpeedDice: [3, 3],
+        opponentSpeedDice: [3, 3]
+      });
+
+      expect(combat.setTemporaryModifier('hero', 'speed', 2)).toBeTrue();
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(combat.state().round).toBe(1);
+      expect(combat.state().heroModifiers.speed).toBe(2);
+      expect(combat.heroEffectiveAttributes().speed).toBe(2);
+    });
+
+    it('roll after undo: the new round uses the restored round number without duplicate log entries', () => {
+      startBasicCombat();
+      combat.rollRound({
+        heroSpeedDice: [6, 6],
+        opponentSpeedDice: [1, 1],
+        damageDie: 4
+      });
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      const result = combat.rollRound({
+        heroSpeedDice: [6, 6],
+        opponentSpeedDice: [1, 1],
+        damageDie: 2
+      });
+
+      if (!result) {
+        fail('Expected a round result after undoing.');
+        return;
+      }
+
+      expect(result.round).toBe(1);
+      expect(combat.state().round).toBe(2);
+      expect(combat.state().log.length).toBe(1);
+      expect(combat.state().log.map((entry) => entry.round)).toEqual([1]);
+      expect(combat.state().log[0]?.message).toBe(result.summary);
+    });
+
+    it('history entry: undoing hero damage adds "Health recovered by N." and keeps "Health lost by N."', () => {
+      startOgreCombat();
+      combat.rollRound({
+        heroSpeedDice: [1, 1],
+        opponentSpeedDice: [6, 6],
+        damageDie: 3
+      });
+      const lostEntry = heroStore.hero().history[0];
+      const historyLengthBeforeUndo = heroStore.hero().history.length;
+
+      expect(lostEntry?.message).toBe('Health lost by 8.');
+
+      expect(combat.undoLastRound()).toBeTrue();
+
+      expect(heroStore.hero().history.length).toBe(historyLengthBeforeUndo + 1);
+      expect(heroStore.hero().history[0]?.message).toBe('Health recovered by 8.');
+      expect(heroStore.hero().history[1]).toEqual(lostEntry);
+    });
+  });
 });

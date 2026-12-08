@@ -307,6 +307,10 @@ export class CombatTrackerService {
     });
   }
 
+  undoLastRound(): boolean {
+    return false;
+  }
+
   private heroBaseAttributes(): CombatAttributeBlock {
     const totalAttributes = this.heroStore.totalAttributes();
 
