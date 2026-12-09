@@ -47,6 +47,32 @@ async function rerollUntilChanged(page: Page, name: string): Promise<string> {
   throw new Error(`Expected ${name} to change after repeated rerolls.`);
 }
 
+async function rollChosenDice(
+  page: Page,
+  buttonName: string,
+  dice: readonly number[]
+): Promise<void> {
+  // Pin Math.random so each die rolled by the next click takes the chosen value, then restore it.
+  await page.evaluate(
+    (randomValues) => {
+      const originalRandom = Math.random;
+      const queue = [...randomValues];
+
+      Math.random = () => {
+        const nextValue = queue.shift() ?? originalRandom();
+
+        if (queue.length === 0) {
+          Math.random = originalRandom;
+        }
+
+        return nextValue;
+      };
+    },
+    dice.map((die) => (die - 0.5) / 6)
+  );
+  await page.getByRole('button', { name: buttonName, exact: true }).click();
+}
+
 test('assisted combat tracker starts combat and supports manual rule adjustments', async () => {
   const page = await openApp('/combat');
 
@@ -54,6 +80,7 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
   await page.getByRole('spinbutton', { name: 'Health' }).fill('8');
   await page.getByRole('spinbutton', { name: 'speed' }).fill('1');
   await page.getByRole('spinbutton', { name: 'brawn' }).fill('2');
+  await page.getByRole('spinbutton', { name: 'armour' }).fill('2');
   await page
     .getByRole('textbox', { name: 'Custom combat rules' })
     .fill('If the imp rolls a 1 or 2, the hero loses 1 health.');
@@ -75,6 +102,20 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
   await heroSpeedModifierInput.fill('2');
   await expect.poll(async () => await heroSpeedModifierInput.inputValue()).toBe('2');
 
+  const heroEffectiveSpeed = page
+    .locator('.attribute-modifiers article')
+    .filter({ has: heroSpeedModifierInput })
+    .locator('header strong');
+
+  await expect.poll(async () => ((await heroEffectiveSpeed.textContent()) ?? '').trim()).toBe('2');
+
+  const heroArmourModifierInput = page.getByRole('spinbutton', {
+    name: 'Hero temporary armour modifier'
+  });
+
+  await heroArmourModifierInput.fill('1');
+  await expect.poll(async () => await heroArmourModifierInput.inputValue()).toBe('1');
+
   await page.getByRole('spinbutton', { name: 'Hero current health' }).fill('29');
   await expectBannerToContain('29/30');
 
@@ -84,7 +125,17 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
   const heroFirstDie = await validDieValue(page, 'hero speed die 1');
   const opponentFirstDie = await validDieValue(page, 'opponent speed die 1');
   const opponentSecondDie = await validDieValue(page, 'opponent speed die 2');
-  const heroSecondDie = await rerollUntilChanged(page, 'hero speed die 2');
+  let heroSecondDie = await rerollUntilChanged(page, 'hero speed die 2');
+  const heroSpeedTotalFor = (secondDie: string): number =>
+    Number(heroFirstDie) + Number(secondDie) + 2;
+  const opponentSpeedTotal = Number(opponentFirstDie) + Number(opponentSecondDie) + 1;
+
+  // A stand-off deals no damage, so reroll once more to guarantee a winner for the armour checks.
+  if (heroSpeedTotalFor(heroSecondDie) === opponentSpeedTotal) {
+    heroSecondDie = await rerollUntilChanged(page, 'hero speed die 2');
+  }
+
+  const heroSpeedTotal = heroSpeedTotalFor(heroSecondDie);
   const damageDie = await validDieValue(page, 'damage die');
 
   const logCountBeforeFreeDie = await page.locator('.log-list article').count();
@@ -110,13 +161,29 @@ test('assisted combat tracker starts combat and supports manual rule adjustments
 
   await page.getByRole('button', { name: 'Resolve base round' }).click();
 
-  await expectTextVisible(`Hero speed ${heroFirstDie} + ${heroSecondDie}`);
-  await expectTextVisible(`Opponent speed ${opponentFirstDie} + ${opponentSecondDie}`);
-  const heroSpeedTotal = Number(heroFirstDie) + Number(heroSecondDie) + 2;
-  const opponentSpeedTotal = Number(opponentFirstDie) + Number(opponentSecondDie) + 1;
+  await expectTextVisible(`Hero speed ${heroFirstDie} + ${heroSecondDie} = ${heroSpeedTotal} ·`);
+  await expectTextVisible(
+    `Opponent speed ${opponentFirstDie} + ${opponentSecondDie} = ${opponentSpeedTotal}`
+  );
 
-  if (heroSpeedTotal !== opponentSpeedTotal) {
-    await expectTextVisible(`Damage die ${damageDie}`);
+  // Hero: brawn 0, magic 0, armour 0 + 1 modifier. Cave Imp: brawn 2, armour 2.
+  const heroWins = heroSpeedTotal > opponentSpeedTotal;
+  const damageScore = Number(damageDie) + (heroWins ? 0 : 2);
+  const damageAfterArmour = Math.max(0, damageScore - (heroWins ? 2 : 1));
+
+  await expectTextVisible(
+    `Damage die ${damageDie} · score ${damageScore} · after armour ${damageAfterArmour}`
+  );
+
+  if (heroWins) {
+    await expect
+      .poll(
+        async () =>
+          await page.getByRole('spinbutton', { name: 'Opponent current health' }).inputValue()
+      )
+      .toBe(String(8 - damageAfterArmour));
+  } else {
+    await expectBannerToContain(`${29 - damageAfterArmour}/30`);
   }
 
   await expect.poll(async () => await page.locator('.log-list article').count()).toBeGreaterThan(0);
@@ -180,6 +247,55 @@ test('terminal combat results lock mutations until combat ends', async () => {
   await page.getByRole('button', { name: 'End combat' }).click();
 
   await expectTextVisible('Start combat');
+});
+
+test('undo last round restores the displayed health and round number and disables the button', async () => {
+  const page = await openApp('/combat');
+  const roundHeading = page.locator('.combat-heading h2');
+  const roundHeadingText = async (): Promise<string> =>
+    ((await roundHeading.textContent()) ?? '').trim();
+  const undoButton = page.getByRole('button', { name: 'Undo last round' });
+
+  await page.getByRole('textbox', { name: 'Opponent name' }).fill('Ogre');
+  await page.getByRole('spinbutton', { name: 'Health' }).fill('10');
+  await page.getByRole('spinbutton', { name: 'brawn' }).fill('5');
+  await page.getByRole('button', { name: 'Start combat' }).click();
+
+  await expect.poll(roundHeadingText).toBe('Round 1');
+  await expectBannerToContain('30/30');
+
+  // Opponent wins on speed (2 vs 12) and deals damage die 3 + brawn 5 = 8 to the hero.
+  await rollChosenDice(page, 'Roll hero speed dice', [1, 1]);
+  await rollChosenDice(page, 'Roll opponent speed dice', [6, 6]);
+  await rollChosenDice(page, 'Roll damage die', [3]);
+  await expect.poll(async () => await dieValue(page, 'hero speed die 1')).toBe('1');
+  await expect.poll(async () => await dieValue(page, 'hero speed die 2')).toBe('1');
+  await expect.poll(async () => await dieValue(page, 'opponent speed die 1')).toBe('6');
+  await expect.poll(async () => await dieValue(page, 'opponent speed die 2')).toBe('6');
+  await expect.poll(async () => await dieValue(page, 'damage die')).toBe('3');
+
+  await page.getByRole('button', { name: 'Resolve base round' }).click();
+
+  await expectBannerToContain('22/30');
+  await expect.poll(roundHeadingText).toBe('Round 2');
+
+  await expect.poll(async () => await undoButton.count()).toBe(1);
+  await undoButton.click();
+
+  await expectBannerToContain('30/30');
+  await expect
+    .poll(
+      async () => await page.getByRole('spinbutton', { name: 'Hero current health' }).inputValue()
+    )
+    .toBe('30');
+  await expect
+    .poll(
+      async () =>
+        await page.getByRole('spinbutton', { name: 'Opponent current health' }).inputValue()
+    )
+    .toBe('10');
+  await expect.poll(roundHeadingText).toBe('Round 1');
+  await expect.poll(async () => await undoButton.isDisabled()).toBe(true);
 });
 
 test('ability checklist keeps duplicate item sources separate across rounds and navigation', async () => {

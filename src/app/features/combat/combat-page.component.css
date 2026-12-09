@@ -305,6 +305,11 @@ button:disabled {
   margin-top: 10px;
 }
 
+.dice-sidebar .undo-round-button {
+  width: 100%;
+  margin-top: 8px;
+}
+
 .die-square:hover:not(:disabled),
 .die-square:focus-visible {
   border-color: rgba(143, 59, 34, 0.48);
