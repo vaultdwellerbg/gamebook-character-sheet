@@ -126,6 +126,10 @@ describe('CombatPageComponent', () => {
     return findDieButton(name).textContent?.trim() ?? '';
   }
 
+  function roundHeading(): string {
+    return host().querySelector('.combat-heading h2')?.textContent?.trim() ?? '';
+  }
+
   function setInput(label: string, value: string): HTMLInputElement {
     const input = findInput(label);
     input.value = value;
@@ -853,5 +857,119 @@ describe('CombatPageComponent', () => {
     expect(text).toContain('Round 1: hero wins');
     expect(text).toContain('Hero speed 6 + 6');
     expect(text).toContain('Combat Log');
+  });
+
+  it('renders Undo last round under Resolve base round only while a combat exists', () => {
+    expect(queryButton('Undo last round')).toBeNull();
+
+    startBasicCombat();
+    const undoButton = findButton('Undo last round');
+
+    expect(findButton('Resolve base round').nextElementSibling).toBe(undoButton);
+    expect(undoButton.disabled).toBeTrue();
+  });
+
+  it('enables Undo last round after a resolved round and restores the round when clicked', () => {
+    mockRolls(6, 6, 1, 1, 5);
+    startBasicCombat();
+    findButton('Roll hero speed dice').click();
+    findButton('Roll opponent speed dice').click();
+    findButton('Roll damage die').click();
+    fixture.detectChanges();
+    findButton('Resolve base round').click();
+    fixture.detectChanges();
+
+    const undoButton = findButton('Undo last round');
+
+    expect(undoButton.disabled).toBeFalse();
+    expect(roundHeading()).toBe('Round 2');
+    expect(findInput('Opponent current health').value).toBe('5');
+
+    undoButton.click();
+    fixture.detectChanges();
+
+    expect(roundHeading()).toBe('Round 1');
+    expect(findInput('Opponent current health').value).toBe('10');
+    expect(host().textContent).not.toContain('Round 1: hero wins');
+    expect(findButton('Undo last round').disabled).toBeTrue();
+  });
+
+  it('keeps Undo last round enabled after hero victory and reopens combat', () => {
+    combat.startCombat({
+      name: 'Fragile Shade',
+      health: 4,
+      speed: 0,
+      brawn: 0,
+      magic: 0,
+      armour: 0,
+      customRules: ''
+    });
+    combat.rollRound({
+      heroSpeedDice: [6, 6],
+      opponentSpeedDice: [1, 1],
+      damageDie: 4
+    });
+    fixture.detectChanges();
+
+    expect(roundHeading()).toBe('Hero victory');
+    expect(findButton('Resolve base round').disabled).toBeTrue();
+    expect(findButton('Undo last round').disabled).toBeFalse();
+
+    findButton('Undo last round').click();
+    fixture.detectChanges();
+
+    expect(roundHeading()).toBe('Round 1');
+    expect(findInput('Opponent current health').value).toBe('4');
+    expect(findButton('Roll hero speed dice').disabled).toBeFalse();
+  });
+
+  it('keeps Undo last round enabled after opponent victory and reopens combat', () => {
+    heroStore.adjustCombatHealth(-25);
+    combat.startCombat({
+      name: 'Ogre',
+      health: 10,
+      speed: 0,
+      brawn: 5,
+      magic: 0,
+      armour: 0,
+      customRules: ''
+    });
+    combat.rollRound({
+      heroSpeedDice: [1, 1],
+      opponentSpeedDice: [6, 6],
+      damageDie: 3
+    });
+    fixture.detectChanges();
+
+    expect(roundHeading()).toBe('Opponent victory');
+    expect(findButton('Undo last round').disabled).toBeFalse();
+
+    findButton('Undo last round').click();
+    fixture.detectChanges();
+
+    expect(roundHeading()).toBe('Round 1');
+    expect(findInput('Hero current health').value).toBe('5');
+    expect(findButton('Roll hero speed dice').disabled).toBeFalse();
+  });
+
+  it('clears undo history when combat ends', () => {
+    startBasicCombat();
+    combat.rollRound({
+      heroSpeedDice: [6, 6],
+      opponentSpeedDice: [1, 1],
+      damageDie: 2
+    });
+    fixture.detectChanges();
+
+    expect(findButton('Undo last round').disabled).toBeFalse();
+
+    component['endCombat']();
+    fixture.detectChanges();
+
+    expect(queryButton('Undo last round')).toBeNull();
+
+    startBasicCombat();
+
+    expect(findButton('Undo last round').disabled).toBeTrue();
   });
 });

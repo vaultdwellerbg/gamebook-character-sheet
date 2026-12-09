@@ -26,12 +26,19 @@ const EMPTY_MODIFIERS: CombatAttributeBlock = {
   armour: 0
 };
 
+interface CombatRoundSnapshot {
+  state: CombatState;
+  heroHealth: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CombatTrackerService {
   private readonly heroStore = inject(HeroStoreService);
   private readonly combatState = signal<CombatState>(createInitialCombatState());
+  private readonly roundSnapshots = signal<CombatRoundSnapshot[]>([]);
 
   readonly state = this.combatState.asReadonly();
+  readonly canUndoRound = computed(() => this.roundSnapshots().length > 0);
   readonly heroEffectiveAttributes = computed(() =>
     applyModifiers(this.heroBaseAttributes(), this.state().heroModifiers)
   );
@@ -91,6 +98,7 @@ export class CombatTrackerService {
 
     this.restoreHeroHealthToMaximum();
     this.combatState.set(createInitialCombatState());
+    this.roundSnapshots.set([]);
   }
 
   updateCustomRules(value: string): boolean {
@@ -242,6 +250,10 @@ export class CombatTrackerService {
       return null;
     }
 
+    const snapshot: CombatRoundSnapshot = {
+      state,
+      heroHealth: this.heroStore.hero().attributes.health.current
+    };
     const heroSpeedDice = normalizeDicePair(input?.heroSpeedDice);
     const opponentSpeedDice = normalizeDicePair(input?.opponentSpeedDice);
 
@@ -255,15 +267,18 @@ export class CombatTrackerService {
     const opponentAttackSpeed = sumDice(opponentSpeedDice) + opponentAttributes.speed;
 
     if (heroAttackSpeed === opponentAttackSpeed) {
-      return this.commitRoundResult({
-        round: state.round,
-        outcome: 'stand-off',
-        heroSpeedDice,
-        opponentSpeedDice,
-        heroAttackSpeed,
-        opponentAttackSpeed,
-        summary: `Round ${state.round}: stand-off. No damage was dealt.`
-      });
+      return this.commitRoundResult(
+        {
+          round: state.round,
+          outcome: 'stand-off',
+          heroSpeedDice,
+          opponentSpeedDice,
+          heroAttackSpeed,
+          opponentAttackSpeed,
+          summary: `Round ${state.round}: stand-off. No damage was dealt.`
+        },
+        snapshot
+      );
     }
 
     const heroWins = heroAttackSpeed > opponentAttackSpeed;
@@ -292,23 +307,50 @@ export class CombatTrackerService {
       heroWins ? 'hero' : opponent.name
     } wins and deals ${damageAfterArmour} damage to ${targetName}.`;
 
-    return this.commitRoundResult({
-      round: state.round,
-      outcome: heroWins ? 'hero-wins' : 'opponent-wins',
-      heroSpeedDice,
-      opponentSpeedDice,
-      heroAttackSpeed,
-      opponentAttackSpeed,
-      damageDie,
-      damageScore,
-      damageAfterArmour,
-      damageTarget,
-      summary
-    });
+    return this.commitRoundResult(
+      {
+        round: state.round,
+        outcome: heroWins ? 'hero-wins' : 'opponent-wins',
+        heroSpeedDice,
+        opponentSpeedDice,
+        heroAttackSpeed,
+        opponentAttackSpeed,
+        damageDie,
+        damageScore,
+        damageAfterArmour,
+        damageTarget,
+        summary
+      },
+      snapshot
+    );
   }
 
   undoLastRound(): boolean {
-    return false;
+    const snapshot = this.roundSnapshots().at(-1);
+
+    if (!snapshot) {
+      return false;
+    }
+
+    this.roundSnapshots.update((snapshots) => snapshots.slice(0, -1));
+
+    // Restore hero health before reopening the combat so the defeat effect never sees an
+    // active combat with a defeated hero.
+    const healthChange = snapshot.heroHealth - this.heroStore.hero().attributes.health.current;
+
+    if (healthChange !== 0) {
+      this.heroStore.adjustCombatHealth(healthChange);
+    }
+
+    this.combatState.update((state) => ({
+      ...state,
+      status: snapshot.state.status,
+      round: snapshot.state.round,
+      opponent: snapshot.state.opponent,
+      lastRound: snapshot.state.lastRound,
+      log: snapshot.state.log
+    }));
+    return true;
   }
 
   private heroBaseAttributes(): CombatAttributeBlock {
@@ -344,9 +386,13 @@ export class CombatTrackerService {
     }));
   }
 
-  private commitRoundResult(result: CombatRoundResult): CombatRoundResult {
+  private commitRoundResult(
+    result: CombatRoundResult,
+    snapshot: CombatRoundSnapshot
+  ): CombatRoundResult {
     const status = this.resolveStatus();
 
+    this.roundSnapshots.update((snapshots) => [...snapshots, snapshot]);
     this.combatState.update((state) => ({
       ...state,
       status,
